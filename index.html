@@ -1086,7 +1086,7 @@ K.chase = {
   build(sc, c) {
     this.E = ENV.harbor(sc);
     placePlayer(sc, mk(c.who), 0, 4, this.E.hf, Math.PI);
-    this.spy = mk('spy'); sc.add(this.spy.g); this.sp = new THREE.Vector3(0, 0, -15); this.spy.g.position.copy(this.sp); this.spy.g.rotation.y = Math.PI;
+    this.spy = mk('spy'); sc.add(this.spy.g); this.sp = new THREE.Vector3(0, 0, -12); this.spy.g.position.copy(this.sp); this.spy.g.rotation.y = Math.PI;
     this.tx = 0; this.stam = 100; this.barrels = []; this.bT = 3; this.slow = 0; this.endT = -1; this.burst = 0;
     this.puff = makePuffs(sc, '#cfd8dc', 0.6, 120, 0.6);
   },
@@ -1096,18 +1096,18 @@ K.chase = {
     this.slow -= dt;
     const runOk = this.stam > 2, cfg = this.slow > 0 ? { walk: 2.5, run: 3, jump: false } : { walk: 5.5, run: runOk ? 11.4 : 6.2, jump: true };
     const I = movePlayer(dt, cfg, E.hf, (p) => E.collide(p));
-    this.stam = clamp(this.stam + (I.run && P.speed > 6 ? -21 : 13) * dt, 0, 100);
+    this.stam = clamp(this.stam + (I.run && P.speed > 6 ? -11 : 20) * dt, 0, 100);
     const d = Math.hypot(sp.x - P.pos.x, sp.z - P.pos.z);
-    this.burst -= dt; if (d < 7 && this.burst < -2.5) this.burst = 1.2;
-    const v = this.burst > 0 ? 10.6 : d > 26 ? 8.2 : 9.6 + Math.sin(performance.now() / 900) * 0.5;
+    this.burst -= dt; if (d < 6 && this.burst < -4) this.burst = 0.8;
+    const v = this.burst > 0 ? 8.8 : d > 18 ? 6.6 : 7.8 + Math.sin(performance.now() / 900) * 0.4;
     let blocked = E.crates.find((k) => k.z < sp.z && k.z > sp.z - 9 && Math.abs(k.x - this.tx) < k.r + 0.9);
     if (blocked) { const opts = [-5.5, -3, 0, 3, 5.5].filter((x) => !E.crates.some((k) => k.z < sp.z && k.z > sp.z - 10 && Math.abs(k.x - x) < k.r + 0.9)); if (opts.length) this.tx = opts.reduce((a, b) => (Math.abs(b - sp.x) < Math.abs(a - sp.x) ? b : a)); }
     sp.x += clamp(this.tx - sp.x, -6 * dt, 6 * dt); sp.z -= v * dt; sp.y = 0;
     this.spy.g.position.copy(sp); this.spy.g.rotation.y = Math.PI + clamp(this.tx - sp.x, -1, 1) * 0.4; this.spy.anim(v, dt);
-    this.bT -= dt; if (this.bT <= 0 && d < 40 && d > 5) { this.bT = 2.6 + rand() * 1.6; const b = mesh(new THREE.CylinderGeometry(0.45, 0.45, 1.1, 12), M('#5a3e26'), sp.x, 0.45, sp.z + 1.5); b.rotation.z = Math.PI / 2; scene.add(b); this.barrels.push({ b, x: sp.x, z: sp.z + 1.5, vx: (P.pos.x - sp.x) * 0.08 }); tone(180, 0.2, 0.15, 'triangle', 120); }
-    this.barrels = this.barrels.filter((o) => { o.z += 10 * dt; o.x = clamp(o.x + o.vx * dt, -7, 7); o.b.position.set(o.x, 0.45, o.z); o.b.rotation.x += dt * 12; if (this.slow <= 0 && P.pos.y < 0.9 && Math.abs(o.x - P.pos.x) < 0.95 && Math.abs(o.z - P.pos.z) < 0.7) { this.slow = 1.1; toast('Gestolpert!', 1); tone(90, 0.3, 0.3, 'sawtooth', 50); this.puff.emit(P.pos.x, 0.5, P.pos.z, 14, 4, 3); P.h.once && P.h.once('Hit_Chest', 1.6); } if (o.z > P.pos.z + 30) { scene.remove(o.b); return false; } return true; });
+    this.bT -= dt; if (this.bT <= 0 && d < 40 && d > 8) { this.bT = 4.5 + rand() * 2; const b = mesh(new THREE.CylinderGeometry(0.45, 0.45, 1.1, 12), M('#5a3e26'), sp.x, 0.45, sp.z + 1.5); b.rotation.z = Math.PI / 2; scene.add(b); this.barrels.push({ b, x: sp.x, z: sp.z + 1.5, vx: (P.pos.x - sp.x) * 0.08 }); tone(180, 0.2, 0.15, 'triangle', 120); }
+    this.barrels = this.barrels.filter((o) => { o.z += 10 * dt; o.x = clamp(o.x + o.vx * dt, -7, 7); o.b.position.set(o.x, 0.45, o.z); o.b.rotation.x += dt * 12; if (this.slow <= 0 && P.pos.y < 0.9 && Math.abs(o.x - P.pos.x) < 0.95 && Math.abs(o.z - P.pos.z) < 0.7) { this.slow = 0.6; toast('Gestolpert!', 1); tone(90, 0.3, 0.3, 'sawtooth', 50); this.puff.emit(P.pos.x, 0.5, P.pos.z, 14, 4, 3); P.h.once && P.h.once('Hit_Chest', 1.6); } if (o.z > P.pos.z + 30) { scene.remove(o.b); return false; } return true; });
     this.puff.update(dt); E.dust.update(dt, cam.position, E.wind);
-    if (d < 1.9) { this.endT = 0; this.spy.once && this.spy.once('Death01', 1.4, true); P.h.once && P.h.once('PickUp_Kneeling', 1.2, true); this.barrels.forEach((o) => scene.remove(o.b)); this.barrels = []; chime(600); return; }
+    if (d < 2.8) { this.endT = 0; this.spy.once && this.spy.once('Death01', 1.4, true); P.h.once && P.h.once('PickUp_Kneeling', 1.2, true); this.barrels.forEach((o) => scene.remove(o.b)); this.barrels = []; chime(600); return; }
     if (sp.z < -312) return lose('Er ist entkommen', 'Spar den Sprint für freie Strecken und spring über die Fässer.');
     followCam(P.pos, dt, 7.5, null);
     this.hudData = { t: '', o: c.obj, goal: sp, m: [{ l: 'Abstand', v: Math.round(d) + ' m', p: 100 - d * 2.5, c: '#e3b06f' }, { l: 'Ausdauer', v: Math.round(this.stam) + ' %', p: this.stam, c: '#8fc4ea' }], pr: '', danger: this.slow > 0 ? 0.4 : 0 };
