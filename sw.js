@@ -1,5 +1,5 @@
 // Offline-Cache für Khara: Seite zuerst aus dem Netz, sonst aus dem Cache.
-const CACHE = 'khara-v1';
+const CACHE = 'khara-v2';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon.svg',
   'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'];
 self.addEventListener('install', (e) => {
