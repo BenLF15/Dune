@@ -249,7 +249,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 <div id="card" class="ov sheetv"><div class="in">
   <div class="kick"><span id="tcK"></span><span id="tcN"></span></div>
   <h2 id="tcH"></h2><p id="tcP"></p><div class="chips" id="tcC"></div>
-  <div class="acts"><button class="btn sm" id="tcBack" aria-label="Menü"><svg class="i"><use href="#i-home"/></svg></button><button class="btn p" id="tcGo">Los</button></div>
+  <div class="acts"><button class="btn sm" id="tcBack" aria-label="Menü"><svg class="i"><use href="#i-home"/></svg></button><button class="btn sm" id="tcSkip" aria-label="Szene überspringen" title="Überspringen"><svg class="i"><use href="#i-next"/></svg><svg class="i" style="margin-left:-14px"><use href="#i-next"/></svg></button><button class="btn p" id="tcGo">Los</button></div>
 </div></div>
 <div id="res" class="ov sheetv"><div class="in">
   <div class="kick"><span id="rsK"></span><span id="rsN"></span></div>
@@ -258,7 +258,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 </div></div>
 <div id="cs" class="ov"><div class="rn" id="csK"></div><h2 id="csH"></h2><div class="ln"></div></div>
 <div id="pause" class="ov"><div class="in"><h2>Pause</h2>
-  <button class="btn p" id="pGo">Weiter</button><button class="btn" id="pRe"><svg class="i"><use href="#i-redo"/></svg>Szene neu starten</button><button class="btn" id="pMenu"><svg class="i"><use href="#i-home"/></svg>Hauptmenü</button></div></div>
+  <button class="btn p" id="pGo">Weiter</button><button class="btn" id="pRe"><svg class="i"><use href="#i-redo"/></svg>Szene neu starten</button><button class="btn" id="pSkip"><svg class="i"><use href="#i-next"/></svg>Szene überspringen</button><button class="btn" id="pMenu"><svg class="i"><use href="#i-home"/></svg>Hauptmenü</button></div></div>
 
 <script src="vendor/three.min.js"></script>
 <script src="vendor/GLTFLoader.js"></script>
@@ -1087,7 +1087,7 @@ K.chase = {
     this.E = ENV.harbor(sc);
     placePlayer(sc, mk(c.who), 0, 4, this.E.hf, Math.PI);
     this.spy = mk('spy'); sc.add(this.spy.g); this.sp = new THREE.Vector3(0, 0, -12); this.spy.g.position.copy(this.sp); this.spy.g.rotation.y = Math.PI;
-    this.tx = 0; this.stam = 100; this.barrels = []; this.bT = 3; this.slow = 0; this.endT = -1; this.burst = 0;
+    this.tx = 0; this.stam = 100; this.barrels = []; this.bT = 3; this.slow = 0; this.endT = -1; this.burst = 0; this.run = 0;
     this.puff = makePuffs(sc, '#cfd8dc', 0.6, 120, 0.6);
   },
   update(dt) {
@@ -1098,8 +1098,8 @@ K.chase = {
     const I = movePlayer(dt, cfg, E.hf, (p) => E.collide(p));
     this.stam = clamp(this.stam + (I.run && P.speed > 6 ? -11 : 20) * dt, 0, 100);
     const d = Math.hypot(sp.x - P.pos.x, sp.z - P.pos.z);
-    this.burst -= dt; if (d < 6 && this.burst < -4) this.burst = 0.8;
-    const v = this.burst > 0 ? 8.8 : d > 18 ? 6.6 : 7.8 + Math.sin(performance.now() / 900) * 0.4;
+    this.burst -= dt; if (d < 5 && this.burst < -6) this.burst = 0.6;
+    this.run = (this.run || 0) + dt; const tire = Math.max(0.55, 1 - this.run / 40); const v = (this.burst > 0 ? 7.5 : d > 14 ? 4.2 : 5) * tire;
     let blocked = E.crates.find((k) => k.z < sp.z && k.z > sp.z - 9 && Math.abs(k.x - this.tx) < k.r + 0.9);
     if (blocked) { const opts = [-5.5, -3, 0, 3, 5.5].filter((x) => !E.crates.some((k) => k.z < sp.z && k.z > sp.z - 10 && Math.abs(k.x - x) < k.r + 0.9)); if (opts.length) this.tx = opts.reduce((a, b) => (Math.abs(b - sp.x) < Math.abs(a - sp.x) ? b : a)); }
     sp.x += clamp(this.tx - sp.x, -6 * dt, 6 * dt); sp.z -= v * dt; sp.y = 0;
@@ -1107,7 +1107,7 @@ K.chase = {
     this.bT -= dt; if (this.bT <= 0 && d < 40 && d > 8) { this.bT = 4.5 + rand() * 2; const b = mesh(new THREE.CylinderGeometry(0.45, 0.45, 1.1, 12), M('#5a3e26'), sp.x, 0.45, sp.z + 1.5); b.rotation.z = Math.PI / 2; scene.add(b); this.barrels.push({ b, x: sp.x, z: sp.z + 1.5, vx: (P.pos.x - sp.x) * 0.08 }); tone(180, 0.2, 0.15, 'triangle', 120); }
     this.barrels = this.barrels.filter((o) => { o.z += 10 * dt; o.x = clamp(o.x + o.vx * dt, -7, 7); o.b.position.set(o.x, 0.45, o.z); o.b.rotation.x += dt * 12; if (this.slow <= 0 && P.pos.y < 0.9 && Math.abs(o.x - P.pos.x) < 0.95 && Math.abs(o.z - P.pos.z) < 0.7) { this.slow = 0.6; toast('Gestolpert!', 1); tone(90, 0.3, 0.3, 'sawtooth', 50); this.puff.emit(P.pos.x, 0.5, P.pos.z, 14, 4, 3); P.h.once && P.h.once('Hit_Chest', 1.6); } if (o.z > P.pos.z + 30) { scene.remove(o.b); return false; } return true; });
     this.puff.update(dt); E.dust.update(dt, cam.position, E.wind);
-    if (d < 2.8) { this.endT = 0; this.spy.once && this.spy.once('Death01', 1.4, true); P.h.once && P.h.once('PickUp_Kneeling', 1.2, true); this.barrels.forEach((o) => scene.remove(o.b)); this.barrels = []; chime(600); return; }
+    if (d < 3.4) { this.endT = 0; this.spy.once && this.spy.once('Death01', 1.4, true); P.h.once && P.h.once('PickUp_Kneeling', 1.2, true); this.barrels.forEach((o) => scene.remove(o.b)); this.barrels = []; chime(600); return; }
     if (sp.z < -312) return lose('Er ist entkommen', 'Spar den Sprint für freie Strecken und spring über die Fässer.');
     followCam(P.pos, dt, 7.5, null);
     this.hudData = { t: '', o: c.obj, goal: sp, m: [{ l: 'Abstand', v: Math.round(d) + ' m', p: 100 - d * 2.5, c: '#e3b06f' }, { l: 'Ausdauer', v: Math.round(this.stam) + ' %', p: this.stam, c: '#8fc4ea' }], pr: '', danger: this.slow > 0 ? 0.4 : 0 };
@@ -1275,7 +1275,7 @@ const G = { mode: 'load', S: null, ch: 0, sc: 0, done: {}, last: null, view: 0, 
 try { const s = JSON.parse(localStorage.getItem('khara-save') || localStorage.getItem('dune-v2') || '{}'); G.done = s.done || {}; G.last = s.last || null; } catch (e) {}
 const save = () => { try { localStorage.setItem('khara-save', JSON.stringify({ done: G.done, last: G.last })); } catch (e) {} };
 const reach = () => { let m = 0; ORDER.forEach((o, i) => { if (G.done[o[0] + '-' + o[1]]) m = Math.max(m, i + 1); }); return Math.min(m, ORDER.length - 1); };
-const open_ = (ci, sj) => gi(ci, sj) <= reach();
+const open_ = () => true;
 const nextUp = () => (G.last && open_(G.last[0], G.last[1]) ? G.last : ORDER[reach()]);
 
 function load(def) { DLG.close(); $('#ring').style.display = 'none'; disposeScene(scene); scene = new THREE.Scene(); cam.position.set(0, 10, 20); def.build(scene, def.c); G.S = def; hookUI(false); }
@@ -1298,7 +1298,7 @@ function renderChap() {
   $('#cc').innerHTML = CH.map((c, i) => { const n = c.scenes.filter((s, j) => G.done[i + '-' + j]).length; return `<button class="cd${i === G.view ? ' sel' : ''}" data-i="${i}" style="--art:${c.art}"><span class="rn">KAPITEL ${ROMAN[i]}</span><b>${c.title}</b><span class="pg"><i><u style="width:${n / c.scenes.length * 100}%"></u></i>${n} / ${c.scenes.length}</span></button>`; }).join('');
   $('#dots').innerHTML = CH.map((c, i) => `<i class="${i === G.view ? 'on' : ''}"></i>`).join('');
   const ci = G.view, c = CH[ci];
-  $('#scl').innerHTML = c.scenes.map((s, j) => { const k = gi(ci, j), done = G.done[ci + '-' + j], cur = k === r && !done, lock = k > r; return `<button class="si${done ? ' done' : ''}${cur ? ' cur' : ''}${lock ? ' lock' : ''}" data-j="${j}"${lock ? ' aria-disabled="true"' : ''}><span class="sn">${done ? ico('i-check') : j + 1}</span><span class="st"><b>${s.t}</b><small>${ico('k-' + s.kind)}${KLBL[s.kind]}</small></span><span class="ss">${lock ? ico('i-lock') : cur ? ico('i-play') : ''}</span></button>`; }).join('');
+  $('#scl').innerHTML = c.scenes.map((s, j) => { const k = gi(ci, j), done = G.done[ci + '-' + j], cur = k === r && !done, lock = false; return `<button class="si${done ? ' done' : ''}${cur ? ' cur' : ''}${lock ? ' lock' : ''}" data-j="${j}"${lock ? ' aria-disabled="true"' : ''}><span class="sn">${done ? ico('i-check') : j + 1}</span><span class="st"><b>${s.t}</b><small>${ico('k-' + s.kind)}${KLBL[s.kind]}</small></span><span class="ss">${lock ? ico('i-lock') : cur ? ico('i-play') : ''}</span></button>`; }).join('');
   document.querySelectorAll('#cc .cd').forEach((b) => b.addEventListener('click', () => { G.view = +b.dataset.i; renderChap(); b.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); }));
   document.querySelectorAll('#scl .si').forEach((b) => b.addEventListener('click', () => { if (b.classList.contains('lock')) return; page('#chap', false); start(ci, +b.dataset.j); }));
 }
@@ -1335,7 +1335,8 @@ function result(k, h, p, btns, auto) {
   show('#res');
   if (auto) { requestAnimationFrame(() => requestAnimationFrame(() => a.classList.add('run'))); G.timer = setTimeout(auto, 5000); }
 }
-function lose(h, p) { if (G.mode !== 'play') return; tone(110, 0.5, 0.2, 'sine', 70); result('<span class="ok" style="color:var(--red)">' + ico('i-x') + 'Nicht geschafft</span>', h, p, [[ico('i-home'), menu, 'sm', 'Menü'], [ico('i-redo') + 'Nochmal', () => start(G.ch, G.sc), 'p']]); }
+function lose(h, p) { if (G.mode !== 'play') return; tone(110, 0.5, 0.2, 'sine', 70); result('<span class="ok" style="color:var(--red)">' + ico('i-x') + 'Nicht geschafft</span>', h, p, [[ico('i-home'), menu, 'sm', 'Menü'], ['Überspringen', skip, ''], [ico('i-redo') + 'Nochmal', () => start(G.ch, G.sc), 'p']]); }
+function skip() { if (!['play', 'pause', 'story', 'end'].includes(G.mode)) return; audioInit(); clearTimeout(G.timer); show(null); G.mode = 'play'; win(); }
 function nextOf(ci, sj) { if (sj + 1 < CH[ci].scenes.length) return [ci, sj + 1]; if (ci + 1 < CH.length) return [ci + 1, 0]; return null; }
 function goNext(nx) { if (!nx) return menu(); if (nx[0] !== G.ch) return chapterCard(nx); start(nx[0], nx[1]); }
 function chapterCard(nx) { clearTimeout(G.timer); veil(() => { G.mode = 'cs'; $('#csK').textContent = 'KAPITEL ' + ROMAN[nx[0]]; $('#csH').textContent = CH[nx[0]].title; show('#cs'); chime(392); G.timer = setTimeout(() => start(nx[0], nx[1]), 2900); }); }
@@ -1344,7 +1345,7 @@ function win() {
   result('<span class="ok">' + ico('i-check') + 'Geschafft</span>', c.out[0], c.out[1], nx ? [[ico('i-home'), menu, 'sm', 'Menü'], ['Weiter' + ico('i-next'), () => goNext(nx), 'p']] : [[ico('i-home') + 'Zum Hauptmenü', menu, 'p']], nx ? () => goNext(nx) : null);
 }
 function togglePause() { if (G.mode === 'play') { G.mode = 'pause'; show('#pause'); setRumble(0); } else if (G.mode === 'pause') { G.mode = 'play'; show(null); } }
-$('#pGo').onclick = togglePause; $('#pRe').onclick = () => start(G.ch, G.sc); $('#pMenu').onclick = menu; $('#bPause').onclick = togglePause;
+$('#pGo').onclick = togglePause; $('#pRe').onclick = () => start(G.ch, G.sc); $('#pMenu').onclick = menu; $('#pSkip').onclick = skip; $('#tcSkip').onclick = skip; $('#bPause').onclick = togglePause;
 $('#bSound').onclick = () => { audioInit(); soundOn = !soundOn; $('#bSound use').setAttribute('href', soundOn ? '#i-vol' : '#i-mute'); MUS.mute(soundOn); };
 addEventListener('keydown', (e) => { if (e.key === 'Enter') { if (G.mode === 'story') $('#tcGo').click(); else if (G.mode === 'end') { const b = $('#rsB .p'); b && b.click(); } } });
 
