@@ -4,7 +4,7 @@ Ein 3D-Wüstenabenteuer im Browser, gebaut für das Handy im Hochformat: drei Ka
 Du kämpfst mit Schirm und langsamer Klinge, fliegst durch einen Sandsturm, rettest Arbeiter vor dem Sandwurm,
 reitest Würmer und schleichst durch Festungshallen.
 
-**Spielen:** https://benlf15.github.io/dune/
+**Spielen:** https://benlf15.github.io/Dune/
 
 Auf dem Handy: Seite öffnen → „Zum Home-Bildschirm“ (iOS: Teilen-Menü, Android: Browser-Menü).
 Dann startet das Spiel wie eine App im Vollbild, auch offline, sobald es einmal geladen wurde.
