@@ -1,7 +1,8 @@
 // Offline-Cache für Khara: Seite zuerst aus dem Netz, sonst aus dem Cache.
-const CACHE = 'khara-v2';
+const CACHE = 'khara-v3';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon.svg',
-  'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'];
+  './vendor/three.min.js', './vendor/GLTFLoader.js', './vendor/SkeletonUtils.js',
+  './models/char_m.glb', './models/char_f.glb', './models/anim_combat.glb', './models/rocks.glb'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => Promise.all(CORE.map((u) => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));
 });

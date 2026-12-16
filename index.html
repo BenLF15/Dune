@@ -16,190 +16,256 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--sand:#e9b97a;--ink:#f1e6d4;--mut:#b9a58a;--bg:#070504;--blue:#8fc4ea;--red:#e2553b}
+:root{color-scheme:dark;--bg:#0b0806;--ink:#f3ead9;--mut:#a8977f;--dim:#6f6250;--acc:#e3b06f;--acc2:#f3d2a2;--line:rgba(255,236,210,.09);--glass:rgba(16,11,8,.78);--red:#e0583c;--blue:#8fc4ea;--r:18px;--safe-b:env(safe-area-inset-bottom);--safe-t:env(safe-area-inset-top)}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.5 Jost,system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.45 Jost,system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;-webkit-user-select:none;user-select:none;touch-action:none}
 canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
-button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:2px solid var(--acc2);outline-offset:3px}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .ov{position:fixed;inset:0;display:none;z-index:5}
 .ov.on{display:flex}
-#menu{background:linear-gradient(90deg,rgba(5,3,2,.92) 0%,rgba(5,3,2,.7) 42%,rgba(5,3,2,0) 75%);align-items:center;padding:clamp(20px,5vw,64px)}
-#menu .col{width:min(440px,100%)}
-.logo{display:flex;align-items:center;gap:18px}
-.logo h1{font-weight:300;font-size:clamp(40px,7vw,64px);letter-spacing:.55em;margin:0 -0.55em 0 0;line-height:1}
-.tag{color:var(--mut);margin:14px 0 26px;font-size:16px}
-.ch{display:flex;width:100%;text-align:left;gap:14px;align-items:center;background:rgba(20,14,9,.78);border:1px solid #3a2c1f;border-radius:18px;padding:14px 16px;margin-bottom:10px;transition:border-color .2s,transform .2s}
-.ch:hover,.ch:focus-visible{border-color:var(--sand);transform:translateX(4px);outline:none}
-.ch b{display:block;font-weight:500;font-size:18px}
-.ch small{display:block;color:var(--mut);font-size:13px;line-height:1.4}
-.ch .n{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid currentColor;display:grid;place-items:center;font-size:15px}
-.ch .done{margin-left:auto;font-size:12px;color:var(--sand);flex:none}
-.keys{margin-top:18px;color:var(--mut);font-size:13px;line-height:1.7}
-kbd{font:inherit;border:1px solid #4a3a2a;border-radius:6px;padding:0 6px;color:var(--ink)}
-#hud{position:fixed;inset:0;pointer-events:none;z-index:3;display:none}
-#hud.on{display:block}
-#obj{position:absolute;left:16px;top:14px;max-width:min(360px,60vw);background:rgba(8,6,4,.6);border-radius:14px;padding:10px 14px;backdrop-filter:blur(4px)}
-#obj .t{font-size:12px;letter-spacing:.12em;color:var(--sand)}
-#obj .o{font-size:15px;line-height:1.35;margin-top:2px}
-#meters{position:absolute;right:16px;top:14px;width:min(210px,38vw);display:grid;gap:8px}
-.m{background:rgba(8,6,4,.6);border-radius:12px;padding:7px 10px;font-size:12px}
-.m div{display:flex;justify-content:space-between}
-.m i{display:block;height:5px;border-radius:3px;margin-top:5px;background:#2a2018;position:relative;overflow:hidden}
-.m i u{position:absolute;inset:0 auto 0 0;border-radius:3px}
-#comp{position:absolute;left:50%;top:14px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:rgba(8,6,4,.6);border-radius:999px;padding:6px 14px 6px 8px;font-size:13px}
-#comp svg{transition:transform .08s linear}
-#prompt{position:absolute;left:50%;bottom:120px;transform:translateX(-50%);background:rgba(8,6,4,.75);border:1px solid var(--sand);border-radius:999px;padding:8px 18px;font-size:15px;display:none;white-space:nowrap}
-#toast{position:absolute;left:50%;top:22%;transform:translateX(-50%);font-size:clamp(20px,3.4vw,30px);font-weight:300;letter-spacing:.06em;text-align:center;text-shadow:0 2px 18px #000;opacity:0;transition:opacity .4s;width:90%}
-#hook{position:absolute;left:50%;bottom:170px;transform:translateX(-50%);width:min(420px,80vw);display:none}
-#hook .bar{position:relative;height:18px;border-radius:999px;background:rgba(8,6,4,.75);border:1px solid #5a4430}
-#hook .zone{position:absolute;left:40%;width:20%;top:2px;bottom:2px;border-radius:999px;background:var(--sand);opacity:.45}
-#hook .nd{position:absolute;top:-7px;width:4px;height:30px;background:#fff;border-radius:2px}
-#hook p{text-align:center;margin:8px 0 0;font-size:14px;text-shadow:0 1px 8px #000}
-#vig{position:fixed;inset:0;pointer-events:none;z-index:2;box-shadow:inset 0 0 160px rgba(0,0,0,.65);transition:box-shadow .3s}
-#story,#end,#pause{background:rgba(5,3,2,.72);align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(3px)}
-.card{width:min(560px,100%);background:#0f0b08;border:1px solid #3a2c1f;border-radius:22px;padding:clamp(20px,4vw,34px)}
-.card .k{font-size:12px;letter-spacing:.16em;color:var(--sand)}
-.card h2{font-weight:300;font-size:clamp(28px,5vw,40px);line-height:1.08;margin:6px 0 12px}
-.card p{color:#d8c8b0;margin:0 0 12px;font-size:16px}
-.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
-.btn{height:48px;padding:0 22px;border-radius:999px;border:1px solid var(--sand);background:transparent}
-.btn.p{background:var(--sand);color:#120c06;font-weight:600;border-color:var(--sand)}
-.btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
-#topb{position:fixed;right:14px;bottom:14px;z-index:4;display:none;gap:8px}
-#topb.on{display:flex}
-#topb button{width:44px;height:44px;border-radius:50%;border:1px solid #4a3a2a;background:rgba(8,6,4,.6)}
-#touch{position:fixed;inset:0;z-index:3;pointer-events:none;display:none}
-#touch.on{display:block}
-#joy{position:absolute;left:28px;bottom:28px;width:132px;height:132px;border-radius:50%;border:1px solid rgba(233,185,122,.5);background:rgba(8,6,4,.35)}
-#knob{position:absolute;left:41px;top:41px;width:50px;height:50px;border-radius:50%;background:rgba(233,185,122,.55)}
-#tb{position:absolute;right:20px;bottom:76px;display:grid;grid-template-columns:repeat(2,64px);gap:12px;pointer-events:auto}
-#tb button{width:64px;height:64px;border-radius:50%;border:1px solid rgba(233,185,122,.6);background:rgba(8,6,4,.5);font-size:12px;line-height:1.1}
-#tb button.on{background:rgba(233,185,122,.45)}
-@media (max-width:640px){#menu{background:linear-gradient(0deg,rgba(5,3,2,.95) 40%,rgba(5,3,2,.25) 100%);align-items:flex-end}#prompt{bottom:190px}#hook{bottom:200px}#meters{width:42vw}}
-@media (max-aspect-ratio:1/1){
-#menu{align-items:flex-end;padding:20px 18px calc(22px + env(safe-area-inset-bottom));background:linear-gradient(0deg,rgba(5,3,2,.97) 52%,rgba(5,3,2,.2) 100%)}
-.logo svg{width:52px;height:52px}.tag{margin:10px 0 16px;font-size:15px}.ch{padding:11px 13px}.ch b{font-size:17px}
-#obj{left:12px;right:112px;top:calc(10px + env(safe-area-inset-top));max-width:none;padding:8px 12px}#obj .o{font-size:14px}
-#comp{top:calc(88px + env(safe-area-inset-top));left:12px;transform:none}
-#meters{top:calc(88px + env(safe-area-inset-top));right:12px;left:auto;width:min(230px,58vw);grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-.m{padding:6px 8px;font-size:11px}
-#topb{top:calc(10px + env(safe-area-inset-top));bottom:auto;right:12px}
-#toast{top:30%}
-#prompt{bottom:calc(230px + env(safe-area-inset-bottom))}#hook{bottom:calc(260px + env(safe-area-inset-bottom));width:84vw}
-#joy{left:22px;bottom:calc(30px + env(safe-area-inset-bottom))}
-#tb{right:18px;bottom:calc(30px + env(safe-area-inset-bottom))}
-}
-.tk{display:none}@media (pointer:coarse){.dk{display:none}.tk{display:block}}
-#dlg{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(190px + env(safe-area-inset-bottom));width:min(560px,92vw);background:rgba(10,7,5,.9);border:1px solid #5a4430;border-radius:18px;padding:14px 18px;z-index:4;display:none;cursor:pointer}
-#dlgN{font-size:12px;letter-spacing:.14em;color:var(--sand)}#dlgT{font-size:17px;line-height:1.45;margin-top:4px}#dlg small{display:block;color:var(--mut);margin-top:6px;font-size:12px}
-#ring{position:fixed;left:50%;top:52%;transform:translate(-50%,-50%);width:150px;height:150px;z-index:3;display:none;place-items:center;pointer-events:none}
-#ringI{position:absolute;inset:0;border-radius:50%;border:2px solid var(--sand)}#ring span{font-size:13px;letter-spacing:.1em;text-shadow:0 1px 8px #000}
-#ring.hot #ringI{border-color:#fff;box-shadow:0 0 24px rgba(255,230,180,.6)}
-.trk{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #2a2018}.trk b{flex:1;font-weight:400}.trk small{color:var(--mut)}.trk label{height:36px;padding:0 14px;display:grid;place-items:center;font-size:13px;flex:none}
-.alb{margin-top:14px;font-size:12px;letter-spacing:.12em;color:var(--sand)}
-.sc{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:rgba(20,14,9,.78);border:1px solid #3a2c1f;border-radius:14px;padding:9px 12px;margin-bottom:7px}
-.sc:hover,.sc:focus-visible{border-color:var(--sand);outline:none}.sc i{font-style:normal;color:var(--mut);width:22px;flex:none}.sc span{flex:1}.sc em{font-style:normal;font-size:12px;color:var(--sand)}
-.hint{font-size:14px;color:var(--mut);border-left:2px solid var(--sand);padding-left:10px}.tr{font-size:13px;color:var(--sand)}
-#chs{max-height:52vh;overflow:auto}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+#vig{position:fixed;inset:0;pointer-events:none;z-index:2;box-shadow:inset 0 0 160px rgba(0,0,0,.6);transition:box-shadow .3s}
 
-/* ---------- Intro / Laden ---------- */
+/* buttons */
+.btn{height:50px;padding:0 24px;border-radius:999px;background:rgba(255,236,210,.07);border:1px solid var(--line);font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .12s,background .2s}
+.btn:active{transform:scale(.97)}
+.btn.p{background:linear-gradient(180deg,var(--acc2),var(--acc));color:#170f07;border:0;font-weight:600;box-shadow:0 8px 30px rgba(227,176,111,.22)}
+.ib{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--glass);border:1px solid var(--line);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+
+/* intro */
 #intro{position:fixed;inset:0;z-index:20;background:radial-gradient(120% 80% at 50% 62%,#1c130b 0%,#070504 60%,#000 100%);display:grid;place-items:center;transition:opacity .9s ease,transform 1.2s cubic-bezier(.2,.7,.2,1)}
 #intro.out{opacity:0;transform:scale(1.08);pointer-events:none}
 #intro .box{display:flex;flex-direction:column;align-items:center;gap:22px;transform:translateY(-4vh)}
-#intro svg{width:132px;height:132px;overflow:visible}
-#intro .stroke{fill:none;stroke:#e9b97a;stroke-width:1.6;stroke-dasharray:420;stroke-dashoffset:420;animation:draw 1.5s .2s cubic-bezier(.6,0,.2,1) forwards}
-#intro .fill{opacity:0;animation:fillin .9s 1.3s ease forwards}
-#intro .halo{fill:none;stroke:#e9b97a;stroke-width:.6;opacity:0;transform-origin:90px 90px;animation:halo 2.6s 1.5s ease-out infinite}
-#intro h1{margin:0 -0.62em 0 0;font-weight:300;font-size:34px;letter-spacing:.62em;line-height:1;display:flex}
+#intro svg{width:120px;height:120px;overflow:visible}
+#intro .stroke{fill:none;stroke:var(--acc);stroke-width:1.6;stroke-dasharray:420;stroke-dashoffset:420;animation:draw 1.5s .2s cubic-bezier(.6,0,.2,1) forwards}
+#intro .fill{opacity:0;animation:fadein .9s 1.3s ease forwards}
+#intro .halo{fill:none;stroke:var(--acc);stroke-width:.6;opacity:0;transform-origin:90px 90px;animation:halo 2.6s 1.5s ease-out infinite}
+#intro h1{margin:0 -.62em 0 0;font-weight:300;font-size:32px;letter-spacing:.62em;line-height:1;display:flex}
 #intro h1 span{opacity:0;transform:translateY(14px);filter:blur(6px);animation:rise .9s cubic-bezier(.2,.7,.2,1) forwards}
-#intro .sub{color:var(--mut);font-size:12px;letter-spacing:.32em;opacity:0;animation:fade .8s 2.2s forwards}
-#intro .bar{width:160px;height:2px;background:#2a1f15;border-radius:2px;overflow:hidden;opacity:0;animation:fade .6s .6s forwards}
-#intro .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#7a5432,#f3d2a2);transition:width 2.3s cubic-bezier(.4,0,.2,1)}
-#intro .st{color:#7d6b55;font-size:12px;letter-spacing:.12em;height:16px;opacity:0;animation:fade .6s .6s forwards}
-#intro .grain{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(#e9b97a 0.6px,transparent 0.7px);background-size:3px 3px;opacity:.05;animation:drift 9s linear infinite}
+#intro .bar{width:120px;height:2px;background:#2a1f15;border-radius:2px;overflow:hidden;opacity:0;animation:fadein .6s .6s forwards}
+#intro .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#7a5432,var(--acc2));transition:width 2.3s cubic-bezier(.4,0,.2,1)}
 @keyframes draw{to{stroke-dashoffset:0}}
-@keyframes fillin{to{opacity:1}}
+@keyframes fadein{to{opacity:1}}
 @keyframes rise{to{opacity:1;transform:none;filter:none}}
-@keyframes fade{to{opacity:1}}
 @keyframes halo{0%{opacity:.5;transform:scale(1)}100%{opacity:0;transform:scale(1.55)}}
-@keyframes drift{to{background-position:60px -30px}}
-/* Szenenwechsel */
+@keyframes up{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
 #veil{position:fixed;inset:0;z-index:15;background:#070504;opacity:0;pointer-events:none;transition:opacity .38s ease;display:grid;place-items:center}
 #veil.on{opacity:1;pointer-events:auto}
-#veil svg{width:54px;height:54px;animation:pulse 1.1s ease-in-out infinite}
+#veil svg{width:44px;height:44px;animation:pulse 1.1s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.35;transform:scale(.92)}}
-/* ---------- Startansicht ---------- */
-#menu{background:linear-gradient(0deg,rgba(5,3,2,.94) 0%,rgba(5,3,2,.55) 38%,rgba(5,3,2,0) 62%)!important;align-items:flex-end!important;justify-content:center;padding:24px 22px calc(30px + env(safe-area-inset-bottom))!important}
-#menu .col{width:min(420px,100%);text-align:center}
-#menu .logo{flex-direction:column;gap:14px}
-#menu .logo svg{width:68px!important;height:68px!important;filter:drop-shadow(0 6px 24px rgba(233,185,122,.25))}
-#menu .logo h1{font-size:40px;letter-spacing:.62em;margin-right:-.62em}
-#menu .tag{margin:12px 0 26px;font-size:13px;letter-spacing:.28em;text-transform:uppercase;color:var(--mut)}
-.play{width:100%;height:64px;border-radius:999px;border:0;background:linear-gradient(180deg,#f3d2a2,#d9a464);color:#140d06;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 10px 40px rgba(217,164,100,.28);transition:transform .15s}
+
+/* start */
+#menu{align-items:flex-end;justify-content:center;padding:24px 22px calc(28px + var(--safe-b));background:linear-gradient(0deg,rgba(8,5,3,.95) 0%,rgba(8,5,3,.5) 36%,rgba(8,5,3,0) 60%)}
+#menu .col{width:min(400px,100%);text-align:center}
+.logo{display:flex;flex-direction:column;align-items:center;gap:14px}
+.logo svg{width:64px;height:64px;filter:drop-shadow(0 6px 24px rgba(227,176,111,.25))}
+.logo h1{font-weight:300;font-size:38px;letter-spacing:.62em;margin:0 -.62em 0 0;line-height:1}
+#menu .tag{margin:12px 0 28px;font-size:12px;letter-spacing:.3em;color:var(--mut)}
+.play{width:100%;height:64px;border-radius:999px;background:linear-gradient(180deg,var(--acc2),var(--acc));color:#170f07;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 10px 40px rgba(217,164,100,.28);transition:transform .15s}
 .play:active{transform:scale(.97)}
-.play span{font-size:19px;font-weight:600;letter-spacing:.08em}
-.play small{font-size:12px;opacity:.72;letter-spacing:.04em}
+.play span{font-size:18px;font-weight:600}
+.play small{font-size:12px;opacity:.7}
 .row2{display:flex;gap:10px;margin-top:12px}
-.row2 .btn{flex:1;height:46px;border-color:#5a4430;color:var(--ink);background:rgba(15,10,7,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-#menu.on .logo,#menu.on .tag,#menu.on .play,#menu.on .row2{opacity:0;transform:translateY(18px);animation:rise .9s cubic-bezier(.2,.7,.2,1) forwards}
-#menu.on .tag{animation-delay:.12s}#menu.on .play{animation-delay:.24s}#menu.on .row2{animation-delay:.36s}
-#sheet{position:fixed;inset:0;z-index:6;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .3s}
-#sheet.on{opacity:1;pointer-events:auto}
-#sheet .sh{width:min(520px,100%);max-height:82vh;overflow:auto;background:#0f0b08;border:1px solid #3a2c1f;border-bottom:0;border-radius:24px 24px 0 0;padding:10px 18px calc(18px + env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .38s cubic-bezier(.2,.8,.2,1);text-align:left}
-#sheet.on .sh{transform:none}
-#sheet .grab{width:42px;height:4px;border-radius:4px;background:#3a2c1f;margin:4px auto 14px}
-#sheet h3{margin:0 0 12px;font-weight:400;font-size:13px;letter-spacing:.2em;color:var(--mut)}
-#sheet #chs{max-height:none}
-#sheet .keys{margin:14px 0 4px}
-@media (min-aspect-ratio:1/1){#menu{justify-content:flex-start!important;align-items:center!important;background:linear-gradient(90deg,rgba(5,3,2,.9) 0%,rgba(5,3,2,.5) 38%,rgba(5,3,2,0) 62%)!important;padding-left:clamp(24px,7vw,96px)!important}}
+.row2 .btn{flex:1;height:48px;background:var(--glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#menu.on .logo,#menu.on .tag,#menu.on .play,#menu.on .row2{animation:up .9s cubic-bezier(.2,.7,.2,1) both}
+#menu.on .tag{animation-delay:.1s}#menu.on .play{animation-delay:.2s}#menu.on .row2{animation-delay:.3s}
+
+/* pages (Kapitel, Musik) */
+.page{position:fixed;inset:0;z-index:8;background:var(--bg);display:flex;flex-direction:column;transform:translateX(100%);transition:transform .42s cubic-bezier(.2,.8,.2,1);visibility:hidden}
+.page.on{transform:none;visibility:visible}
+.page header{display:flex;align-items:center;gap:12px;padding:calc(12px + var(--safe-t)) 16px 8px}
+.page header h2{margin:0;font-size:20px;font-weight:500}
+.page .body{flex:1;overflow:auto;padding:8px 0 calc(24px + var(--safe-b));touch-action:pan-y}
+.cc{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:10px 20px 6px;scrollbar-width:none;touch-action:pan-x}
+.cc::-webkit-scrollbar{display:none}
+.cd{flex:none;width:min(78vw,340px);height:190px;border-radius:22px;scroll-snap-align:center;position:relative;overflow:hidden;text-align:left;padding:18px;display:flex;flex-direction:column;justify-content:flex-end;background:var(--art);border:1px solid var(--line);transition:transform .25s,opacity .25s;opacity:.55;transform:scale(.96)}
+.cd.sel{opacity:1;transform:none}
+.cd::before{content:"";position:absolute;right:-30px;top:-30px;width:190px;height:190px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cpath d='M76,32 A58,58 0 0 1 76,148 A62.05,62.05 0 0 0 76,32 Z' fill='%23fff'/%3E%3C/svg%3E") center/contain no-repeat;opacity:.08}
+.cd .rn{position:absolute;left:18px;top:16px;font-size:12px;letter-spacing:.22em;font-weight:500;color:rgba(255,240,220,.8)}
+.cd b{font-size:21px;font-weight:500}
+.cd .pg{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:12px;color:rgba(255,240,220,.75)}
+.cd .pg i{flex:1;height:3px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden}
+.cd .pg i u{display:block;height:100%;background:var(--acc2)}
+.dots{display:flex;justify-content:center;gap:6px;margin:10px 0 8px}
+.dots i{width:6px;height:6px;border-radius:3px;background:var(--dim);transition:width .25s,background .25s}
+.dots i.on{width:18px;background:var(--acc)}
+.scl{padding:4px 16px}
+.si{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:12px 10px;border-radius:16px;position:relative}
+.si:not(:last-child)::after{content:"";position:absolute;left:28px;top:52px;bottom:-12px;width:1px;background:var(--line)}
+.si .sn{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex:none;border:1px solid var(--line);color:var(--mut);font-size:14px;background:var(--bg);position:relative;z-index:1}
+.si .st{flex:1}
+.si .st b{display:block;font-weight:500;font-size:16px}
+.si .st small{display:flex;align-items:center;gap:6px;color:var(--mut);font-size:12.5px}
+.si .st small svg.i{width:14px;height:14px}
+.si .ss{color:var(--mut)}
+.si.done .sn{border-color:transparent;background:rgba(227,176,111,.16);color:var(--acc)}
+.si.cur{background:rgba(255,236,210,.05)}
+.si.cur .sn{background:var(--acc);color:#170f07;border-color:transparent}
+.si.cur .ss{color:var(--acc)}
+.si.lock{opacity:.38;cursor:default}
+.mt{padding:0 20px;color:var(--mut);font-size:14px;margin:4px 0 14px}
+.slot{display:flex;align-items:center;gap:14px;padding:14px 20px;border-top:1px solid var(--line)}
+.slot .st{flex:1}.slot b{display:block;font-weight:500}.slot small{color:var(--mut);font-size:12.5px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slot label,.slot button{height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line);display:grid;place-items:center;font-size:13px;flex:none;cursor:pointer}
+.slot .x{width:36px;padding:0;color:var(--mut)}
+
+/* Szenen-Karte, Ergebnis, Kapitelbild */
+.sheetv{align-items:flex-end;justify-content:center;padding:0 22px calc(26px + var(--safe-b));background:linear-gradient(0deg,rgba(8,5,3,.96) 0%,rgba(8,5,3,.82) 34%,rgba(8,5,3,0) 64%)}
+.sheetv .in{width:min(520px,100%)}
+.sheetv.on .in>*{animation:up .7s cubic-bezier(.2,.7,.2,1) both}
+.sheetv.on .in>*:nth-child(2){animation-delay:.06s}.sheetv.on .in>*:nth-child(3){animation-delay:.12s}.sheetv.on .in>*:nth-child(4){animation-delay:.18s}.sheetv.on .in>*:nth-child(5){animation-delay:.24s}
+.kick{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--acc);font-weight:500}
+.kick span:last-child{color:var(--mut);font-weight:400}
+.sheetv h2{font-weight:400;font-size:32px;line-height:1.1;margin:6px 0 10px}
+.sheetv p{color:#d9cab3;margin:0 0 16px;font-size:15.5px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+.chip{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px 0 6px;border-radius:999px;background:rgba(255,236,210,.06);border:1px solid var(--line);font-size:13px;color:#e8dcc8}
+.chip kbd{font:inherit;font-size:11.5px;min-width:22px;height:22px;padding:0 6px;border-radius:7px;background:rgba(255,236,210,.12);display:grid;place-items:center;color:var(--ink)}
+.chip.t{padding-left:12px}
+.acts{display:flex;gap:10px}.acts .btn{flex:1}.acts .btn.sm{flex:none;width:50px;padding:0}
+.auto{height:3px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden;margin:-4px 0 18px}
+.auto i{display:block;height:100%;width:0;background:var(--acc)}
+.auto.run i{width:100%;transition:width 5s linear}
+#res .ok{display:inline-flex;align-items:center;gap:6px}
+#cs{z-index:12;background:#070504;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px}
+#cs .rn{font-size:15px;letter-spacing:.42em;margin-right:-.42em;color:var(--acc)}
+#cs h2{margin:0;font-weight:300;font-size:40px}
+#cs .ln{width:0;height:1px;background:var(--acc);margin:10px 0}
+#cs.on .rn{animation:up 1s .1s both}#cs.on h2{animation:up 1.1s .35s both}#cs.on .ln{transition:width 1.6s .5s cubic-bezier(.2,.7,.2,1);width:120px}
+#pause{z-index:9;background:rgba(5,3,2,.6);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);align-items:center;justify-content:center}
+#pause .in{width:min(320px,86vw);display:flex;flex-direction:column;gap:10px;text-align:center}
+#pause h2{margin:0 0 10px;font-weight:400;font-size:26px}
+
+/* HUD */
+#hud{position:fixed;inset:0;pointer-events:none;z-index:3;display:none}
+#hud.on{display:block}
+#obj{position:absolute;left:14px;top:calc(12px + var(--safe-t));max-width:min(380px,62vw);background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:9px 13px;font-size:14px;line-height:1.35;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#objT{display:none}
+#meters{position:absolute;right:14px;top:calc(66px + var(--safe-t));width:min(200px,44vw);display:grid;gap:6px}
+.m{background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:6px 10px;font-size:11.5px;color:var(--mut)}
+.m div{display:flex;justify-content:space-between}.m div span:last-child{color:var(--ink)}
+.m i{display:block;height:3px;border-radius:3px;margin-top:5px;background:rgba(255,255,255,.1);position:relative;overflow:hidden}
+.m i u{position:absolute;inset:0 auto 0 0;border-radius:3px}
+#comp{position:absolute;left:14px;top:calc(66px + var(--safe-t));display:flex;align-items:center;gap:6px;background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:5px 12px 5px 6px;font-size:13px}
+#comp svg{transition:transform .08s linear}
+#prompt{position:absolute;left:50%;bottom:calc(200px + var(--safe-b));transform:translateX(-50%);background:var(--glass);border:1px solid var(--acc);border-radius:999px;padding:8px 18px;font-size:14px;display:none;white-space:nowrap}
+#toast{position:absolute;left:50%;top:28%;transform:translateX(-50%);font-size:22px;font-weight:400;text-align:center;text-shadow:0 2px 18px #000;opacity:0;transition:opacity .4s;width:88%}
+#hook{position:absolute;left:50%;bottom:calc(250px + var(--safe-b));transform:translateX(-50%);width:min(380px,82vw);display:none}
+#hook .bar{position:relative;height:16px;border-radius:999px;background:var(--glass);border:1px solid var(--line)}
+#hook .zone{position:absolute;left:40%;width:20%;top:2px;bottom:2px;border-radius:999px;background:var(--acc);opacity:.5}
+#hook .nd{position:absolute;top:-6px;width:4px;height:28px;background:#fff;border-radius:2px}
+#hook p{text-align:center;margin:8px 0 0;font-size:14px;text-shadow:0 1px 8px #000}
+#topb{position:fixed;right:14px;top:calc(12px + var(--safe-t));z-index:4;display:none;gap:8px}
+#topb.on{display:flex}
+#touch{position:fixed;inset:0;z-index:3;pointer-events:none;display:none}
+#touch.on{display:block}
+#joy{position:absolute;left:24px;bottom:calc(28px + var(--safe-b));width:128px;height:128px;border-radius:50%;border:1px solid rgba(255,236,210,.18);background:rgba(10,7,5,.3)}
+#knob{position:absolute;left:39px;top:39px;width:50px;height:50px;border-radius:50%;background:rgba(243,210,162,.6)}
+#tb{position:absolute;right:18px;bottom:calc(28px + var(--safe-b));display:grid;grid-template-columns:repeat(2,66px);gap:12px;pointer-events:auto}
+#tb button{width:66px;height:66px;border-radius:50%;border:1px solid rgba(255,236,210,.22);background:rgba(10,7,5,.45);font-size:11.5px;line-height:1.1;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#tb button.on{background:rgba(227,176,111,.5)}
+#dlg{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(200px + var(--safe-b));width:min(520px,92vw);background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:14px 18px 14px;z-index:4;display:none;cursor:pointer;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+#dlgN{font-size:13px;color:var(--acc);font-weight:500}#dlgT{font-size:16.5px;line-height:1.45;margin-top:3px;padding-right:18px}
+#dlg svg{position:absolute;right:12px;bottom:12px;width:16px;height:16px;color:var(--mut)}
+#ring{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:140px;height:140px;z-index:3;display:none;place-items:center;pointer-events:none}
+#ringI{position:absolute;inset:0;border-radius:50%;border:2px solid var(--acc)}#ring span{font-size:13px;text-shadow:0 1px 8px #000}
+#ring.hot #ringI{border-color:#fff;box-shadow:0 0 24px rgba(255,230,180,.6)}
+.tk{display:none}@media (pointer:coarse){.dk{display:none}.tk{display:inline-flex}}
+
+/* Querformat / Desktop */
+@media (min-aspect-ratio:1/1){
+#menu{justify-content:flex-start;align-items:center;padding-left:clamp(28px,8vw,110px);background:linear-gradient(90deg,rgba(8,5,3,.9) 0%,rgba(8,5,3,.45) 36%,rgba(8,5,3,0) 60%)}
+#menu .col{text-align:left}.logo{flex-direction:row;gap:18px}
+.sheetv{justify-content:flex-start;padding-left:clamp(28px,8vw,110px);background:linear-gradient(90deg,rgba(8,5,3,.94) 0%,rgba(8,5,3,.6) 38%,rgba(8,5,3,0) 62%);align-items:center}
+.page{width:min(480px,100%);left:auto;border-left:1px solid var(--line)}
+#prompt{bottom:110px}#hook{bottom:150px}#dlg{bottom:110px}
+}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
 </style>
 </head>
 <body>
 <canvas id="c" aria-label="3D-Spielwelt"></canvas>
 <div id="vig"></div>
-<div id="intro"><div class="grain"></div><div class="box"><svg viewBox="0 0 180 180" aria-hidden="true"><defs><linearGradient id="lgI" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F3D2A2"/><stop offset=".5" stop-color="#D9A464"/><stop offset="1" stop-color="#7A5432"/></linearGradient></defs><circle class="halo" cx="90" cy="90" r="62"/><path class="fill" d="M76,32 A58,58 0 0 1 76,148 A62.05,62.05 0 0 0 76,32 Z" fill="url(#lgI)"/><path class="stroke" d="M76,32 A58,58 0 0 1 76,148 A62.05,62.05 0 0 0 76,32 Z"/></svg><h1><span style="animation-delay:1.40s">K</span><span style="animation-delay:1.49s">H</span><span style="animation-delay:1.58s">A</span><span style="animation-delay:1.67s">R</span><span style="animation-delay:1.76s">A</span></h1><div class="sub">CHRONIK DER WÜSTE</div><div class="bar"><i id="ldBar"></i></div><div class="st" id="ldSt">Sand wird geformt …</div></div></div>
-<div id="veil"><svg viewBox="0 0 180 180" aria-hidden="true"><path d="M76,32 A58,58 0 0 1 76,148 A62.05,62.05 0 0 0 76,32 Z" fill="#d9a464"/></svg></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="crescent" viewBox="0 0 180 180"><path d="M76,32 A58,58 0 0 1 76,148 A62.05,62.05 0 0 0 76,32 Z"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+<symbol id="i-vol" viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></symbol>
+<symbol id="i-mute" viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M22 9l-6 6M16 9l6 6"/></symbol>
+<symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></symbol>
+<symbol id="i-redo" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/></symbol>
+<symbol id="i-next" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></symbol>
+<symbol id="k-talk" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+<symbol id="k-duel" viewBox="0 0 24 24"><path d="M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2"/></symbol>
+<symbol id="k-hold" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></symbol>
+<symbol id="k-desert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+<symbol id="k-ride" viewBox="0 0 24 24"><path d="M2 10c2.5-3 5-3 7.5 0s5 3 7.5 0 3.5-2 5-1M2 16c2.5-3 5-3 7.5 0s5 3 7.5 0 3.5-2 5-1"/></symbol>
+<symbol id="k-stealth" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></symbol>
+<symbol id="k-flight" viewBox="0 0 24 24"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h7"/></symbol>
+<symbol id="k-rescue" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-6 7-6s7 2.5 7 6M16 4a3.5 3.5 0 0 1 0 7M18 14c2.5.6 4 2.7 4 6"/></symbol>
+<symbol id="k-escape" viewBox="0 0 24 24"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-7 1 2 2 3 3 3 0-3-1-5 0-8z"/></symbol>
+<symbol id="k-chase" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></symbol>
+</svg>
+<div id="intro"><div class="box"><svg viewBox="0 0 180 180" aria-hidden="true"><defs><linearGradient id="lgI" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F3D2A2"/><stop offset=".5" stop-color="#D9A464"/><stop offset="1" stop-color="#7A5432"/></linearGradient></defs><circle class="halo" cx="90" cy="90" r="62"/><path class="fill" d="M76,32 A58,58 0 0 1 76,148 A62.05,62.05 0 0 0 76,32 Z" fill="url(#lgI)"/><path class="stroke" d="M76,32 A58,58 0 0 1 76,148 A62.05,62.05 0 0 0 76,32 Z"/></svg><h1><span style="animation-delay:1.40s">K</span><span style="animation-delay:1.49s">H</span><span style="animation-delay:1.58s">A</span><span style="animation-delay:1.67s">R</span><span style="animation-delay:1.76s">A</span></h1><div class="bar"><i id="ldBar"></i></div><div id="ldSt" style="color:var(--mut);font-size:13px;min-height:18px"></div></div></div>
+<div id="veil"><svg viewBox="0 0 180 180" fill="#d9a464" aria-hidden="true"><use href="#crescent"/></svg></div>
 
 <div id="menu" class="ov">
   <div class="col">
-    <div class="logo">
-      <svg width="64" height="64" viewBox="0 0 180 180" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F3D2A2"/><stop offset=".5" stop-color="#D9A464"/><stop offset="1" stop-color="#7A5432"/></linearGradient></defs><rect width="180" height="180" rx="40" fill="#000"/><path d="M66,32 A58,58 0 0 1 66,148 A62.05,62.05 0 0 0 66,32 Z" fill="url(#lg)"/></svg>
-      <h1>KHARA</h1>
-    </div>
-    <p class="tag">Chronik der Wüste</p>
+    <div class="logo"><svg viewBox="0 0 180 180" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F3D2A2"/><stop offset=".5" stop-color="#D9A464"/><stop offset="1" stop-color="#7A5432"/></linearGradient></defs><rect width="180" height="180" rx="40" fill="#000"/><path d="M66,32 A58,58 0 0 1 66,148 A62.05,62.05 0 0 0 66,32 Z" fill="url(#lg)"/></svg><h1>KHARA</h1></div>
+    <p class="tag">CHRONIK DER WÜSTE</p>
     <button class="play" id="bPlay"><span>Spielen</span><small id="playSub"></small></button>
-    <div class="row2"><button class="btn" id="bChap">Kapitel</button><button class="btn" id="bMusic">♪ Musik</button></div>
+    <div class="row2"><button class="btn" id="bChap"><svg class="i"><use href="#i-list"/></svg>Kapitel</button><button class="btn" id="bMusic"><svg class="i"><use href="#i-music"/></svg>Musik</button></div>
   </div>
 </div>
 
+<div id="chap" class="page"><header><button class="ib" id="chBack" aria-label="Zurück"><svg class="i"><use href="#i-back"/></svg></button><h2>Kapitel</h2></header>
+  <div class="body"><div class="cc" id="cc"></div><div class="dots" id="dots"></div><div class="scl" id="scl"></div></div></div>
+
+<div id="music" class="page"><header><button class="ib" id="mClose" aria-label="Zurück"><svg class="i"><use href="#i-back"/></svg></button><h2>Musik</h2></header>
+  <div class="body"><p class="mt">Wähle eigene Audiodateien. Sie bleiben nur auf diesem Gerät.</p><div id="mlist"></div></div></div>
+
 <div id="hud">
-  <div id="obj"><div class="t" id="objT"></div><div class="o" id="objO"></div></div>
-  <div id="comp"><svg id="arrow" width="22" height="22" viewBox="0 0 24 24"><path d="M12 2 L19 20 L12 15 L5 20 Z" fill="#e9b97a"/></svg><span id="dist"></span></div>
+  <div id="obj"><div id="objT"></div><div id="objO"></div></div>
+  <div id="comp"><svg id="arrow" width="20" height="20" viewBox="0 0 24 24"><path d="M12 2 L19 20 L12 15 L5 20 Z" fill="#e3b06f"/></svg><span id="dist"></span></div>
   <div id="meters"></div>
   <div id="prompt"></div>
   <div id="toast"></div>
-  <div id="hook"><div class="bar"><div class="zone"></div><div class="nd" id="nd"></div></div><p id="hookT">Leertaste im hellen Feld!</p></div>
+  <div id="hook"><div class="bar"><div class="zone"></div><div class="nd" id="nd"></div></div><p id="hookT"></p></div>
 </div>
-
 <div id="touch"><div id="joy"><div id="knob"></div></div>
-  <div id="tb"><button id="tAct">Aktion<br>E</button><button id="tJump">Sprung<br>Haken</button><button id="tRun">Rennen</button><button id="tSneak">Schlei­chen</button></div>
+  <div id="tb"><button id="tAct"></button><button id="tJump"></button><button id="tRun"></button><button id="tSneak"></button></div>
 </div>
-<div id="topb"><button id="bSound" aria-label="Ton an oder aus">♪</button><button id="bPause" aria-label="Pause">II</button></div>
+<div id="topb"><button class="ib" id="bSound" aria-label="Ton"><svg class="i"><use href="#i-vol"/></svg></button><button class="ib" id="bPause" aria-label="Pause"><svg class="i"><use href="#i-pause"/></svg></button></div>
+<div id="dlg"><div id="dlgN"></div><div id="dlgT"></div><svg class="i"><use href="#i-next"/></svg></div>
+<div id="ring"><div id="ringI"></div><span>Atmen</span></div>
 
-<div id="story" class="ov"><div class="card"><div class="k" id="stK"></div><h2 id="stH"></h2><div id="stP"></div><div class="row"><button class="btn p" id="stGo">Weiter</button></div></div></div>
-<div id="end" class="ov"><div class="card"><div class="k" id="enK"></div><h2 id="enH"></h2><p id="enP"></p><div class="row" id="enB"></div></div></div>
-<div id="pause" class="ov"><div class="card"><div class="k">PAUSE</div><h2>Die Wüste wartet.</h2><div class="row"><button class="btn p" id="pGo">Weiter</button><button class="btn" id="pRe">Szene neu</button><button class="btn" id="pMenu">Hauptmenü</button></div></div></div>
+<div id="card" class="ov sheetv"><div class="in">
+  <div class="kick"><span id="tcK"></span><span id="tcN"></span></div>
+  <h2 id="tcH"></h2><p id="tcP"></p><div class="chips" id="tcC"></div>
+  <div class="acts"><button class="btn sm" id="tcBack" aria-label="Menü"><svg class="i"><use href="#i-home"/></svg></button><button class="btn p" id="tcGo">Los</button></div>
+</div></div>
+<div id="res" class="ov sheetv"><div class="in">
+  <div class="kick"><span id="rsK"></span><span id="rsN"></span></div>
+  <h2 id="rsH"></h2><p id="rsP"></p><div class="auto" id="rsA"><i></i></div>
+  <div class="acts" id="rsB"></div>
+</div></div>
+<div id="cs" class="ov"><div class="rn" id="csK"></div><h2 id="csH"></h2><div class="ln"></div></div>
+<div id="pause" class="ov"><div class="in"><h2>Pause</h2>
+  <button class="btn p" id="pGo">Weiter</button><button class="btn" id="pRe"><svg class="i"><use href="#i-redo"/></svg>Szene neu starten</button><button class="btn" id="pMenu"><svg class="i"><use href="#i-home"/></svg>Hauptmenü</button></div></div>
 
-<div id="sheet"><div class="sh"><div class="grab"></div><h3 id="shT">KAPITEL</h3><div id="chs"></div><div class="keys"><span class="tk">Linker Daumen: Joystick · rechts wischen: umsehen · Tasten unten rechts für Aktion, Sprung, Rennen, Schleichen. Am besten im Hochformat.</span><span class="dk"><kbd>WASD</kbd> laufen · <kbd>Maus ziehen</kbd> umsehen · <kbd>Shift</kbd> rennen · <kbd>Leertaste</kbd> springen / Haken · <kbd>E</kbd> Aktion · <kbd>C</kbd> schleichen · <kbd>Esc</kbd> Pause<br></span></div>
-  <div class="row"><button class="btn" id="bSheetX">Schließen</button></div></div></div>
-<div id="dlg"><div id="dlgN"></div><div id="dlgT"></div><small>E oder tippen · weiter</small></div>
-<div id="ring"><div id="ringI"></div><span>E · atmen</span></div>
-<div id="music" class="ov"><div class="card" style="max-height:88vh;overflow:auto"><div class="k">MUSIK</div><h2>Der Soundtrack der Filme</h2><p>Jede Szene hat ihr passendes Stück aus den Original-Soundtracks von Hans Zimmer. Lade deine eigenen Dateien (MP3, M4A, WAV) einmal hoch – sie bleiben in diesem Browser gespeichert und laufen automatisch in der passenden Szene. Ohne Datei spielt ein ruhiger Wüstenklang.</p><div id="mlist"></div><div class="row"><button class="btn p" id="mClose">Fertig</button></div></div></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="vendor/three.min.js"></script>
+<script src="vendor/GLTFLoader.js"></script>
+<script src="vendor/SkeletonUtils.js"></script>
 <script>
 {
-if (!window.THREE) { document.getElementById('ldSt').textContent = '3D-Bibliothek fehlt – bitte neu laden.'; throw new Error('no three'); }
+if (!window.THREE) { document.getElementById('ldSt').textContent = 'Konnte nicht laden. Bitte Seite neu öffnen.'; throw new Error('no three'); }
 const $ = (s) => document.querySelector(s);
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
 const angDiff = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
@@ -294,11 +360,11 @@ function addRock(sc, x, z, r, h, col) {
   const geo = new THREE.CylinderGeometry(r * 0.92, r * 1.25, top + 14, 10, 3), p = geo.attributes.position.array;
   for (let i = 0; i < p.length; i += 3) { if (p[i + 1] < (top + 14) / 2 - 0.1) { p[i] *= 0.88 + rand() * 0.3; p[i + 2] *= 0.88 + rand() * 0.3; } }
   geo.computeVertexNormals();
-  sc.add(mesh(geo, M(col || '#5a4434'), x, (top - 14) / 2, z));
-  for (let k = 0; k < 5; k++) { const a = rand() * TAU, d = r * (1 + rand() * 0.3), s = 1.5 + rand() * 3; const b = mesh(new THREE.DodecahedronGeometry(s, 0), M(col || '#5a4434'), x + Math.cos(a) * d, dune(x + Math.cos(a) * d, z + Math.sin(a) * d) + s * 0.4, z + Math.sin(a) * d); b.rotation.set(rand() * 3, rand() * 3, 0); sc.add(b); }
+  const rm = rockMesh(r * 2.7, top + 15, r * 2.7, col || '#6a4c36'); if (rm) { rm.position.set(x, -14, z); sc.add(rm); } else sc.add(mesh(geo, M(col || '#5a4434'), x, (top - 14) / 2, z));
+  for (let k = 0; k < 5; k++) { const a = rand() * TAU, d = r * (1 + rand() * 0.3), s = 1.5 + rand() * 3; const bx = x + Math.cos(a) * d, bz = z + Math.sin(a) * d, rb = rockMesh(s * 2.2, s * 1.6, s * 2.2, col || '#6a4c36'); const b = rb || mesh(new THREE.DodecahedronGeometry(s, 0), M(col || '#5a4434'), 0, 0, 0); b.position.set(bx, dune(bx, bz) - (rb ? s * 0.3 : -s * 0.4), bz); if (!rb) b.rotation.set(rand() * 3, rand() * 3, 0); sc.add(b); }
   return { x, z, r, top };
 }
-function human(o) {
+function humanBox(o) {
   const g = new THREE.Group(), legs = [], arms = [];
   const mk = (geo, c, x, y, z) => { const m = mesh(geo, M(c), x, y, z); return m; };
   for (const s of [-1, 1]) { const p = new THREE.Group(); p.position.set(0.17 * s, 0.95, 0); p.add(mk(new THREE.BoxGeometry(0.2, 0.95, 0.24), o.body, 0, -0.47, 0)); g.add(p); legs.push(p); }
@@ -389,7 +455,7 @@ function movePlayer(dt, cfg, hf, collide) {
   if (I.jump && P.ground && cfg.jump) { P.vy = 8; P.ground = false; }
   const gh = hf(P.pos.x, P.pos.z); P.vy -= 24 * dt; P.pos.y += P.vy * dt;
   if (P.pos.y <= gh) { P.pos.y = gh; P.vy = 0; P.ground = true; }
-  P.h.g.position.copy(P.pos); P.h.g.rotation.y = P.face; P.h.anim(P.ground ? sp : 0, dt);
+  P.h.g.position.copy(P.pos); P.h.g.rotation.y = P.face; P.h.crouch = !!(I.sneak && cfg.sneak); P.h.air = !P.ground; P.h.anim(P.ground ? sp : 0, dt);
   return I;
 }
 function followCam(target, dt, dist, hf, lift) {
@@ -413,35 +479,36 @@ function hookUI(on, pos, text) { $('#hook').style.display = on ? 'block' : 'none
 
 /* ================= models ================= */
 const MODELS = {
-  paul: { body: '#3b4148', cloak: '#55503f', skin: '#d4ab86' },
-  paulC: { body: '#2f3a44', arm: '#2f3a44', skin: '#d4ab86' },
-  paulF: { body: '#3b4148', cloak: '#5e543f', hood: '#5e543f', skin: '#d4ab86', eyes: '#ffb347' },
-  paulE: { body: '#1d1a16', cloak: '#2a241d', skin: '#d4ab86', eyes: '#ffb347', scale: 1.05 },
-  jessica: { body: '#2a2622', cloak: '#3a2f27', hood: '#3a2f27', skin: '#d6b090' },
-  leto: { body: '#2c3a34', arm: '#2c3a34', cloak: '#2b3530', skin: '#c89c7a', scale: 1.08 },
-  gurney: { body: '#4a4038', arm: '#5a4a3a', skin: '#b88a68', scale: 1.1 },
-  duncan: { body: '#3a3a2a', arm: '#4a4a34', skin: '#b88a68', scale: 1.08 },
-  yueh: { body: '#4a4a52', cloak: '#5a5a62', skin: '#c8a080' },
-  kynes: { body: '#5a4a38', cloak: '#7a6448', skin: '#7a5438' },
-  mohiam: { body: '#0e0c0b', cloak: '#141110', hood: '#141110', skin: '#c8a888', scale: 1.05 },
-  fremen: { body: '#3e3a35', cloak: '#6b5a44', hood: '#6b5a44', eyes: '#ffb347' },
-  stilgar: { body: '#3a342e', cloak: '#5a4a38', skin: '#a07a58', eyes: '#ffb347', scale: 1.1 },
-  chani: { body: '#3b3029', cloak: '#4f3b2c', hood: '#4f3b2c', skin: '#b8835e', eyes: '#ffb347' },
-  chaniB: { body: '#3b3029', cloak: '#4f3b2c', skin: '#b8835e', eyes: '#ffb347' },
-  jamis: { body: '#3a3530', cloak: '#5a4a3a', skin: '#a07a58', eyes: '#ffb347', scale: 1.08 },
-  harkonnen: { body: '#1a1a1a', arm: '#2a2a2a', helmet: '#2a2a2a', skin: '#d8d0c8', scale: 1.1 },
-  sardaukar: { body: '#2a2420', arm: '#3a2e24', helmet: '#3a2e24', skin: '#a08068', spear: true, scale: 1.12 },
-  feyd: { body: '#5a1410', arm: '#7a1c14', cloak: '#3a0c08', skin: '#d8b090', scale: 1.05 },
-  prisoner: { body: '#8a8a8a', arm: '#7a7a7a', skin: '#b0b0b0' },
+  kael: { body: '#3b4148', cloak: '#55503f', skin: '#d4ab86' },
+  kaelC: { body: '#2f3a44', arm: '#2f3a44', skin: '#d4ab86' },
+  kaelF: { body: '#3b4148', cloak: '#5e543f', hood: '#5e543f', skin: '#d4ab86', eyes: '#ffb347' },
+  kaelE: { body: '#1d1a16', cloak: '#2a241d', skin: '#d4ab86', eyes: '#ffb347', scale: 1.05 },
+  ilsa: { fem: true, body: '#2a2622', cloak: '#3a2f27', hood: '#3a2f27', skin: '#d6b090' },
+  aldric: { body: '#2c3a34', arm: '#2c3a34', cloak: '#2b3530', skin: '#c89c7a', scale: 1.08 },
+  brannoc: { body: '#4a4038', arm: '#5a4a3a', skin: '#b88a68', scale: 1.1 },
+  mira: { fem: true, body: '#3a3a2a', arm: '#4a4a34', skin: '#b88a68', scale: 1.08 },
+  oren: { body: '#4a4a52', cloak: '#5a5a62', skin: '#c8a080' },
+  teshe: { fem: true, body: '#5a4a38', cloak: '#7a6448', skin: '#7a5438' },
+  veyra: { fem: true, body: '#0e0c0b', cloak: '#141110', hood: '#141110', skin: '#c8a888', scale: 1.05 },
+  sand: { body: '#3e3a35', cloak: '#6b5a44', hood: '#6b5a44', eyes: '#ffb347' },
+  tarja: { fem: true, body: '#3a342e', cloak: '#5a4a38', skin: '#a07a58', eyes: '#ffb347', scale: 1.1 },
+  neyra: { fem: true, body: '#3b3029', cloak: '#4f3b2c', hood: '#4f3b2c', skin: '#b8835e', eyes: '#ffb347' },
+  neyraB: { fem: true, body: '#3b3029', cloak: '#4f3b2c', skin: '#b8835e', eyes: '#ffb347' },
+  ravik: { body: '#3a3530', cloak: '#5a4a3a', skin: '#a07a58', eyes: '#ffb347', scale: 1.08 },
+  dravos: { body: '#1a1a1a', arm: '#2a2a2a', helmet: '#2a2a2a', skin: '#d8d0c8', scale: 1.1 },
+  trooper: { body: '#2a2420', arm: '#3a2e24', helmet: '#3a2e24', skin: '#a08068', spear: true, scale: 1.12 },
+  syl: { fem: true, body: '#5a1410', arm: '#7a1c14', cloak: '#3a0c08', skin: '#d8b090', scale: 1.05 },
+  fighter: { body: '#8a8a8a', arm: '#7a7a7a', skin: '#b0b0b0' },
   worker: { body: '#a86a3a', arm: '#a86a3a', skin: '#c89c7a', helmet: '#c8b890' },
-  irulan: { body: '#d8cfc0', cloak: '#e8e0d0', skin: '#e0c0a0' },
-  alia: { body: '#1a1614', cloak: '#2a2420', skin: '#e0b898', eyes: '#ffb347', scale: 0.82 },
-  guard: { body: '#3a2e1c', arm: '#6b5227', helmet: '#a98436', skin: '#b08a68', spear: true, scale: 1.1 },
-  ghola: { body: '#2a2a2a', arm: '#3a3a3a', skin: '#c8a888', eyes: '#e8e8e8', scale: 1.08 },
+  irulan: { fem: true, body: '#d8cfc0', cloak: '#e8e0d0', skin: '#e0c0a0' },
+  alia: { fem: true, body: '#1a1614', cloak: '#2a2420', skin: '#e0b898', eyes: '#ffb347', scale: 0.82 },
+  guard: { body: '#3a2e1c', arm: '#6b5227', helmet: '#a98436', spear: true, scale: 1.1, idle: 'Idle_LookAround_Loop' },
+  guardOld: { body: '#3a2e1c', arm: '#6b5227', helmet: '#a98436', skin: '#b08a68', spear: true, scale: 1.1 },
+  bound: { body: '#2a2a2a', arm: '#3a3a3a', skin: '#c8a888', eyes: '#e8e8e8', scale: 1.08 },
+  spy: { body: '#2a2c2e', cloak: '#34383b', hood: '#34383b' },
   emperor: { body: '#2a2826', cloak: '#4a4232', skin: '#c8a888', scale: 1.05 }
 };
 const mk = (m) => human(MODELS[m]);
-function addBlade(h) { const b = mesh(new THREE.BoxGeometry(0.05, 0.06, 0.75), M('#d8d8d0', { metalness: 0.7, roughness: 0.3, emissive: '#000000' }), 0, -0.66, 0.3); h.arms[1].add(b); h.blade = b; return b; }
 function addShield(sc) { const s = mesh(new THREE.SphereGeometry(1.3, 14, 10), ADD('#7ab8ff', 0.07), 0, 0, 0, false); s.flash = 0; sc.add(s); return s; }
 function thopterMesh(sc) {
   const g = new THREE.Group(), m = M('#8a8a82', { metalness: 0.4, roughness: 0.5 });
@@ -456,7 +523,7 @@ function harvesterMesh(sc, col) {
   for (const s of [-1, 1]) g.add(mesh(new THREE.BoxGeometry(1.5, 1, 0.5), B('#ffcf5a'), s * 5, 8, 15.1, false));
   sc.add(g); return g;
 }
-function addEdges(obj, col) { obj.traverse((o) => { if (o.isMesh && o.geometry && !o.userData.e) { const e = new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry, 20), new THREE.LineBasicMaterial({ color: col || '#4aa8ff' })); e.userData.e = 1; o.add(e); } }); }
+function addEdges(obj, col) { obj.traverse((o) => { if (o.isSkinnedMesh) { o.material.color.set('#05080c'); o.material.emissive = new THREE.Color(col || '#4aa8ff'); o.material.emissiveIntensity = 0.55; o.material.wireframe = true; return; } if (o.isMesh && o.geometry && !o.userData.e) { const e = new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry, 20), new THREE.LineBasicMaterial({ color: col || '#4aa8ff' })); e.userData.e = 1; o.add(e); } }); }
 
 /* ================= environments ================= */
 const ENV = {
@@ -470,7 +537,7 @@ const ENV = {
   },
   hall(sc, o) {
     const S = { day: { bg: '#3a2716', fog: [80, 320], floor: '#9b7a55', wall: '#b08658', pil: '#a8845c', ban: '#2f4a3a', trim: '#d8c49a', hemi: ['#fff0d8', '#6a4a2a', 1.0], sun: ['#ffe2b0', 1.25], shaft: '#fff0c8', so: 0.08 },
-      night: { bg: '#04060a', fog: [26, 160], floor: '#2a2622', wall: '#2e2924', pil: '#3a332c', ban: '#2f4a3a', trim: '#6a5a40', hemi: ['#7a8aa8', '#120c08', 0.6], sun: ['#8aa0c8', 0.55], shaft: '#ff8a3a', so: 0.05, fire: true },
+      night: { bg: '#070a10', fog: [30, 170], floor: '#3a342e', wall: '#3a332c', pil: '#4a4138', ban: '#2f4a3a', trim: '#7a6a4a', hemi: ['#8a9ac0', '#1a120c', 0.95], sun: ['#9ab0d8', 0.75], shaft: '#ff8a3a', so: 0.05, fire: true },
       gold: { bg: '#0a0705', fog: [60, 260], floor: '#4a3a2b', wall: '#3a2c20', pil: '#6a5240', ban: '#6d1c12', trim: '#c9a04a', hemi: ['#ffe2b8', '#3a2412', 0.85], sun: ['#ffcf8a', 1.2], shaft: '#ffcf7a', so: 0.07, throne: true },
       emperor: { bg: '#0c0c0e', fog: [40, 200], floor: '#3a3836', wall: '#2a2826', pil: '#4a4642', ban: '#7a6a3a', trim: '#c9a04a', hemi: ['#d8d4cc', '#1a1816', 0.8], sun: ['#ffffff', 1.0], shaft: '#fff0d0', so: 0.06 },
       blind: { bg: '#000000', fog: [3, 30], floor: '#050608', wall: '#050608', pil: '#07090c', ban: '#05070a', trim: '#0a0d12', hemi: ['#2a4a6a', '#000000', 0.3], sun: ['#4a7aaa', 0.2], shaft: '#3a7aff', so: 0.03, edges: true } }[o.style || 'gold'];
@@ -536,7 +603,7 @@ const ENV = {
     for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + 0.5; const l = new THREE.PointLight(vis ? '#6ab0ff' : '#ffb04a', 1.6, 60); l.position.set(Math.cos(a) * 25, 8, Math.sin(a) * 25); sc.add(l); }
     for (let i = 0; i < 18; i++) { const a = i / 18 * TAU; sc.add(mesh(new THREE.SphereGeometry(0.4, 8, 6), B(vis ? '#8ac8ff' : '#ffb04a'), Math.cos(a) * 52, 6, Math.sin(a) * 52, false)); }
     sc.add(mesh(new THREE.CylinderGeometry(7, 7, 0.6, 24), M('#2a6a8a', { emissive: '#0e3a52', roughness: 0.2, metalness: 0.3 }), 0, 0.2, -30));
-    const crowd = []; for (let i = 0; i < (o.crowd ?? 10); i++) { const a = rand() * TAU, d = 20 + rand() * 25; const f = mk('fremen'); f.g.position.set(Math.cos(a) * d, 0, Math.sin(a) * d); f.g.rotation.y = rand() * TAU; sc.add(f.g); crowd.push(f); }
+    const crowd = []; for (let i = 0; i < (o.crowd ?? 10); i++) { const a = rand() * TAU, d = 20 + rand() * 25; const f = mk('sand'); f.g.position.set(Math.cos(a) * d, 0, Math.sin(a) * d); f.g.rotation.y = rand() * TAU; sc.add(f.g); crowd.push(f); }
     return { hf: () => 0, hfCam: null, collide(p) { const d = Math.hypot(p.x, p.z); if (d > 55) { p.x *= 55 / d; p.z *= 55 / d; } }, dust: makeDust(sc, vis ? '#8ac8ff' : '#ffc890', 400, 100), wind: 0.4 };
   },
   giedi(sc) {
@@ -569,7 +636,7 @@ function npcAt(sc, E, n) { const h = mk(n.m); h.g.position.set(n.x, E.hf(n.x, n.
 function hudCam(E) { return E.hfCam; }
 
 K.talk = {
-  btn: { act: 'Spre-<br>chen', jump: 'Sprung', run: 'Rennen' },
+  btn: { act: 'Sprechen', jump: 'Sprung', run: 'Rennen' },
   build(sc, c) {
     this.E = ENV[c.env](sc, c.envOpt || {});
     this.npcs = (c.npcs || []).map((n) => ({ ...n, h: npcAt(sc, this.E, n), done: false }));
@@ -584,7 +651,7 @@ K.talk = {
     const I = movePlayer(dt, { walk: c.slow ? 3 : 5, run: c.slow ? 4 : 9.5, jump: true }, E.hf, E.collide);
     let pr = '', near = null;
     for (const n of this.npcs) { const d = Math.hypot(n.x - P.pos.x, n.z - P.pos.z); n.h.anim(0, dt); if (d < 9) n.h.g.rotation.y += angDiff(n.h.g.rotation.y, Math.atan2(P.pos.x - n.x, P.pos.z - n.z)) * Math.min(1, dt * 3); if (d < 3.4 && (!near || !n.done)) near = n; }
-    if (near) { pr = 'E · ' + near.name + (near.done ? ' (nochmal)' : ' ansprechen'); if (I.act) { const n = near; DLG.show(n.name, n.lines, () => { if (!n.done) { n.done = true; chime(500); } }); } }
+    if (near) { pr = 'E · ' + near.name + (near.done ? ' (nochmal)' : ' ansprechen'); if (I.act) { const n = near; n.h.idle = 'Idle_Talking_Loop'; DLG.show(n.name, n.lines, () => { n.h.idle = 'Idle_Loop'; if (!n.done) { n.done = true; chime(500); } }); } }
     for (const t of this.trig) if (!t.done && Math.hypot(t.x - P.pos.x, t.z - P.pos.z) < (t.r || 10)) { t.done = true; toast(t.text, 4.5); }
     const left = this.npcs.filter((n) => n.req !== false && !n.done);
     if (c.goal) { this.gb.visible = !left.length; if (!left.length && Math.hypot(c.goal.x - P.pos.x, c.goal.z - P.pos.z) < (c.goal.r || 5)) return win(); }
@@ -592,19 +659,19 @@ K.talk = {
     followCam(P.pos, dt, 8, E.hfCam);
     let tgt = c.goal; if (left.length) { tgt = left[0]; let bd = 1e9; left.forEach((n) => { const d = Math.hypot(n.x - P.pos.x, n.z - P.pos.z); if (d < bd) { bd = d; tgt = n; } }); }
     const req = this.npcs.filter((n) => n.req !== false).length;
-    this.hudData = { t: c.hud, o: left.length ? 'Sprich mit: ' + left.map((n) => n.name).join(', ') : c.goal.label, goal: tgt, m: req ? [{ l: 'Gespräche', v: (req - left.length) + ' / ' + req, p: (req - left.length) / req * 100, c: '#e9b97a' }] : [], pr };
+    this.hudData = { t: c.hud, o: left.length ? (left.length > 2 ? 'Sprich mit allen' : 'Sprich mit ' + left.map((n) => n.name).join(' und ')) : c.goal.label, goal: tgt, m: req ? [{ l: 'Gespräche', v: (req - left.length) + ' / ' + req, p: (req - left.length) / req * 100, c: '#e9b97a' }] : [], pr };
   }
 };
 
 K.duel = {
-  btn: { act: 'Parade<br>E', jump: 'Schlag<br>halten', run: 'Aus-<br>weichen' },
+  btn: { act: 'Parade', jump: 'Schlag', run: 'Ausweichen' },
   build(sc, c) {
     this.E = ENV[c.env](sc, c.envOpt || {});
     const cx = c.center ? c.center[0] : 0, cz = c.center ? c.center[1] : -10; this.cx = cx; this.cz = cz; this.R = c.R || 12;
     placePlayer(sc, mk(c.who), cx, cz + 5, this.E.hf, Math.PI); addBlade(P.h);
     this.php = 100; this.psh = c.pShield ? addShield(sc) : null;
     this.foes = c.foes.map((f, i) => { const h = mk(f.m); addBlade(h); const x = cx + (i - (c.foes.length - 1) / 2) * 5, z = cz - 4 - (i % 2) * 2; h.g.position.set(x, this.E.hf(x, z), z); sc.add(h.g); const ring = mesh(new THREE.TorusGeometry(1.1, 0.07, 4, 24), ADD('#ff4a2a', 0.8), 0, 0.08, 0, false); ring.rotation.x = Math.PI / 2; ring.visible = false; h.g.add(ring); return { ...f, h, ring, hp: f.hp, max: f.hp, st: 'circle', t: 1.4 + i * 1.5, ang: 0, sh: f.shield ? addShield(sc) : null, dir: i % 2 ? 1 : -1 }; });
-    if (c.crowd) for (let i = 0; i < c.crowd; i++) { const a = i / c.crowd * TAU, x = cx + Math.cos(a) * (this.R + 2.5), z = cz + Math.sin(a) * (this.R + 2.5); const f = mk(c.crowdM || 'fremen'); f.g.position.set(x, this.E.hf(x, z), z); f.g.rotation.y = Math.atan2(cx - x, cz - z); sc.add(f.g); }
+    if (c.crowd) for (let i = 0; i < c.crowd; i++) { const a = i / c.crowd * TAU, x = cx + Math.cos(a) * (this.R + 2.5), z = cz + Math.sin(a) * (this.R + 2.5); const f = mk(c.crowdM || 'sand'); f.g.position.set(x, this.E.hf(x, z), z); f.g.rotation.y = Math.atan2(cx - x, cz - z); sc.add(f.g); }
     this.parT = 0; this.parCD = 0; this.charging = false; this.chT = 0; this.atkCD = 0; this.parries = 0; this.hitF = 0; this.token = null; this.endT = -1;
     this.spark = makePuffs(sc, '#fff2c8', 0.5, 120, 1);
   },
@@ -616,7 +683,8 @@ K.duel = {
     if (tg.sh && type === 'fast') { tg.sh.flash = 0.35; toast('Schirm! Zu schnell.', 1); tone(900, 0.15, 0.1, 'sine', 1400); return; }
     const dmg = (type === 'slow' ? 28 : 11) * (tg.st === 'stun' ? 1.8 : 1) * (this.c.pdmg || 1); tg.hp -= dmg; this.spark.emit(tp.x, tp.y + 1.3, tp.z, 18, 5, 4); tone(140, 0.2, 0.3, 'sawtooth', 70);
     if (tg.st === 'wind') { tg.st = 'rec'; tg.t = 0.6; tg.ring.visible = false; if (this.token === tg) this.token = null; }
-    if (tg.hp <= 0) { tg.st = 'down'; tg.t = 0; tg.ring.visible = false; if (this.token === tg) this.token = null; toast(tg.name + ' fällt.'); }
+    if (tg.hp > 0 && tg.h.rig && tg.st !== 'stun') tg.h.once('Hit_Chest', 1.6);
+    if (tg.hp <= 0) { tg.st = 'down'; tg.t = 0; tg.h.rig && tg.h.once('Death01', 1, true); tg.ring.visible = false; if (this.token === tg) this.token = null; toast(tg.name + ' fällt.'); }
   },
   update(dt) {
     const E = this.E, c = this.c; E.follow && E.follow(P.pos);
@@ -625,29 +693,29 @@ K.duel = {
     const I = movePlayer(dt, { walk: 4.6, run: 8.5, jump: false }, E.hf, (p) => { const dx = p.x - this.cx, dz = p.z - this.cz, d = Math.hypot(dx, dz); if (d > this.R) { p.x = this.cx + dx / d * this.R; p.z = this.cz + dz / d * this.R; } E.collide && E.collide(p); });
     if (tg) { const a = Math.atan2(tg.h.g.position.x - P.pos.x, tg.h.g.position.z - P.pos.z); camS.yaw += angDiff(camS.yaw, a) * Math.min(1, dt * 2); if (P.speed < 0.6 || this.charging) { P.face += angDiff(P.face, a) * Math.min(1, dt * 12); P.h.g.rotation.y = P.face; } }
     const held = !!(keys[' '] || vbtn.jump); this.atkCD -= dt; this.parT -= dt; this.parCD -= dt; this.hitF -= dt;
-    if (I.act && this.parCD <= 0) { this.parT = 0.4; this.parCD = 0.75; tone(700, 0.08, 0.05, 'square', 500); }
+    if (I.act && this.parCD <= 0) { this.parT = 0.4; this.parCD = 0.75; P.h.rig && P.h.once('Sword_Block', 1.7); tone(700, 0.08, 0.05, 'square', 500); }
     if (held && !this.charging && this.atkCD <= 0) { this.charging = true; this.chT = 0; }
     const arm = P.h.arms[1];
-    if (this.charging) { this.chT += dt; arm.rotation.x = -Math.min(2.7, 0.6 + this.chT * 4.5); if (P.h.blade) P.h.blade.material.emissive.set(this.chT >= 0.5 ? '#3a6aff' : '#000000'); if (!held) { this.charging = false; arm.rotation.x = 0.9; if (P.h.blade) P.h.blade.material.emissive.set('#000000'); this.strike(this.chT >= 0.5 ? 'slow' : 'fast', tg, td); } }
+    if (this.charging) { this.chT += dt; arm.rotation.x = -Math.min(2.7, 0.6 + this.chT * 4.5); if (P.h.blade) P.h.blade.material.emissive.set(this.chT >= 0.5 ? '#3a6aff' : '#000000'); if (!held) { this.charging = false; arm.rotation.x = 0.9; if (P.h.blade) P.h.blade.material.emissive.set('#000000'); P.h.rig && P.h.once(this.chT >= 0.5 ? 'Sword_Heavy_A' : 'Sword_Light_A', this.chT >= 0.5 ? 1.15 : 1.7); this.strike(this.chT >= 0.5 ? 'slow' : 'fast', tg, td); } }
     if (this.parT > 0) { arm.rotation.x = -1.4; arm.rotation.z = 0.7; } else arm.rotation.z = 0;
     for (const f of this.foes) {
       const g = f.h.g, p = g.position;
       if (f.sh) { f.sh.position.set(p.x, p.y + 1.15, p.z); f.sh.flash -= dt; f.sh.material.opacity = 0.06 + Math.max(0, f.sh.flash); f.sh.visible = f.hp > 0; }
-      if (f.st === 'down') { f.t += dt; g.rotation.x = -Math.min(1.45, f.t * 3); continue; }
+      if (f.st === 'down') { f.t += dt; if (f.h.rig) f.h.anim(0, dt); else g.rotation.x = -Math.min(1.45, f.t * 3); continue; }
       const dx = P.pos.x - p.x, dz = P.pos.z - p.z, d = Math.hypot(dx, dz) || 0.01, a = Math.atan2(dx, dz);
       f.ang += angDiff(f.ang, a) * Math.min(1, dt * 6); g.rotation.y = f.ang; f.t -= dt; let mv = 0;
       if (f.st === 'circle') {
         const rad = d - 3.2, sx = -Math.cos(f.ang) * f.dir, sz = Math.sin(f.ang) * f.dir, vx = Math.sin(f.ang) * rad * 1.5 + sx * 1.5, vz = Math.cos(f.ang) * rad * 1.5 + sz * 1.5, vl = Math.hypot(vx, vz), sp = Math.min(f.spd || 3.5, vl);
         if (vl > 0.01) { p.x += vx / vl * sp * dt; p.z += vz / vl * sp * dt; mv = sp; }
-        if (f.t <= 0) { if (!this.token && d < 4.6) { this.token = f; f.kind = rand() < (f.slowP ?? 0.45) ? 'slow' : 'fast'; f.st = 'wind'; f.t = f.kind === 'slow' ? 0.95 : 0.55; f.feint = rand() < (f.feint || 0); f.ring.visible = true; f.ring.material.color.set(f.kind === 'slow' ? '#ff2a1a' : '#ffaa2a'); } else f.t = 0.4; }
+        if (f.t <= 0) { if (!this.token && d < 4.6) { this.token = f; f.kind = rand() < (f.slowP ?? 0.45) ? 'slow' : 'fast'; f.st = 'wind'; f.t = f.kind === 'slow' ? 0.95 : 0.55; if (f.h.rig) { const cn = f.kind === 'slow' ? 'Sword_Heavy_A' : 'Sword_Light_A', cd = MDL.clips[cn] ? MDL.clips[cn].duration : 1; f.h.once(cn, (cd * 0.5) / f.t); } f.feint = rand() < (f.feint || 0); f.ring.visible = true; f.ring.material.color.set(f.kind === 'slow' ? '#ff2a1a' : '#ffaa2a'); } else f.t = 0.4; }
       } else if (f.st === 'wind') {
         f.h.arms[1].rotation.x = -2.5; f.ring.scale.setScalar(0.6 + f.t);
-        if (f.feint && f.t < 0.25) { f.st = 'circle'; f.t = 0.8 + rand(); f.ring.visible = false; this.token = null; f.dir *= -1; toast('Finte!', 0.8); }
+        if (f.feint && f.t < 0.25) { f.h.lock = 0; f.st = 'circle'; f.t = 0.8 + rand(); f.ring.visible = false; this.token = null; f.dir *= -1; toast('Finte!', 0.8); }
         else if (f.t <= 0) {
           f.ring.visible = false; f.h.arms[1].rotation.x = 0.7; this.token = null;
           if (d < 3.4) {
-            if (this.parT > 0) { f.st = 'stun'; f.t = 1.5; this.parries++; toast(c.parry ? 'Parade ' + this.parries + ' / ' + c.parry : 'Parade! Jetzt zuschlagen.', 1); tone(1200, 0.2, 0.15, 'square', 600); this.spark.emit(P.pos.x, P.pos.y + 1.4, P.pos.z, 25, 6, 5); }
-            else { let dm = (f.kind === 'slow' ? 16 : 9) * (f.dmg || 1); if (this.psh && f.kind === 'fast') { dm = 0; this.psh.flash = 0.35; toast('Dein Schirm hält.', 0.9); } this.php -= dm; if (dm) { this.hitF = 0.4; tone(90, 0.25, 0.4, 'sawtooth', 50); } f.st = 'rec'; f.t = 0.7; }
+            if (this.parT > 0) { f.st = 'stun'; f.t = 1.5; f.h.rig && f.h.once('Hit_Knockback', 1.3); this.parries++; toast(c.parry ? 'Parade ' + this.parries + ' / ' + c.parry : 'Parade! Jetzt zuschlagen.', 1); tone(1200, 0.2, 0.15, 'square', 600); this.spark.emit(P.pos.x, P.pos.y + 1.4, P.pos.z, 25, 6, 5); }
+            else { let dm = (f.kind === 'slow' ? 16 : 9) * (f.dmg || 1); if (this.psh && f.kind === 'fast') { dm = 0; this.psh.flash = 0.35; toast('Dein Schirm hält.', 0.9); } this.php -= dm; if (dm) { this.hitF = 0.4; P.h.rig && P.h.once('Hit_Chest', 1.5); tone(90, 0.25, 0.4, 'sawtooth', 50); } f.st = 'rec'; f.t = 0.7; }
           } else { f.st = 'rec'; f.t = 0.5; }
         }
       } else if (f.st === 'stun') { f.h.arms[1].rotation.x = 0.8; g.rotation.z = Math.sin(f.t * 12) * 0.08; if (f.t <= 0) { g.rotation.z = 0; f.st = 'circle'; f.t = 1 + rand(); } }
@@ -656,7 +724,7 @@ K.duel = {
       for (const o of this.foes) if (o !== f && o.hp > 0) { const ox = p.x - o.h.g.position.x, oz = p.z - o.h.g.position.z, od = Math.hypot(ox, oz); if (od < 1.8 && od > 0) { p.x += ox / od * (1.8 - od) * 0.5; p.z += oz / od * (1.8 - od) * 0.5; } }
       const bx = p.x - this.cx, bz = p.z - this.cz, bd = Math.hypot(bx, bz); if (bd > this.R) { p.x = this.cx + bx / bd * this.R; p.z = this.cz + bz / bd * this.R; }
       p.y = E.hf(p.x, p.z);
-      if (f.st === 'circle' || f.st === 'rec') f.h.anim(mv, dt);
+      if (f.st === 'circle' || f.st === 'rec' || f.h.rig) f.h.anim(f.st === 'circle' ? mv : 0, dt);
     }
     if (this.psh) { this.psh.position.set(P.pos.x, P.pos.y + 1.15, P.pos.z); this.psh.flash -= dt; this.psh.material.opacity = 0.06 + Math.max(0, this.psh.flash); }
     this.spark.update(dt); E.dust && E.dust.update(dt, cam.position, E.wind || 1);
@@ -669,10 +737,10 @@ K.duel = {
 };
 
 K.hold = {
-  btn: { act: 'Atmen<br>E', jump: 'Halten' },
+  btn: { act: 'Atmen', jump: 'Halten' },
   build(sc, c) {
     this.E = ENV[c.env](sc, c.envOpt || {});
-    placePlayer(sc, mk(c.who), 0, 0.6, this.E.hf, Math.PI);
+    placePlayer(sc, mk(c.who), 0, 0.6, this.E.hf, Math.PI); if (P.h.rig) P.h.idle = 'Crouch_Idle_Loop';
     (c.npcs || []).forEach((n) => npcAt(sc, this.E, n));
     this.pain = 8; this.t = 0; this.rel = 0; this.surge = 2.5; this.ph = 0; this.go = false; this.ringV = 0;
     cam.position.set(...c.cam.slice(0, 3)); this.look = new THREE.Vector3(...c.cam.slice(3));
@@ -694,21 +762,21 @@ K.hold = {
       if (this.t >= c.dur) { $('#ring').style.display = 'none'; return win(); }
     }
     const r = $('#ring'); r.style.transform = `translate(-50%,-50%) scale(${0.55 + this.ringV * 0.45})`; r.classList.toggle('hot', this.ringV > 0.78);
-    this.hudData = { t: c.hud, o: this.go ? 'Leertaste halten. E drücken, wenn der Ring ganz groß ist.' : 'Drück und halte die Leertaste, um zu beginnen.', goal: null, m: [{ l: c.painL || 'Schmerz', v: Math.round(this.pain) + ' %', p: this.pain, c: '#e2553b' }, { l: 'Durchhalten', v: Math.max(0, Math.ceil(c.dur - this.t)) + ' s', p: this.t / c.dur * 100, c: '#e9b97a' }], pr: this.go ? '' : 'Leertaste / „Halten“ gedrückt halten', danger: this.pain / 100 };
+    this.hudData = { t: c.hud, o: this.go ? 'Halten und im Takt atmen' : 'Gedrückt halten, um zu beginnen', goal: null, m: [{ l: c.painL || 'Schmerz', v: Math.round(this.pain) + ' %', p: this.pain, c: '#e2553b' }, { l: 'Durchhalten', v: Math.max(0, Math.ceil(c.dur - this.t)) + ' s', p: this.t / c.dur * 100, c: '#e9b97a' }], pr: '', danger: this.pain / 100 };
   }
 };
 
 K.desert = {
-  btn: { act: 'Klopfer<br>E', jump: 'Sprung', run: 'Rennen' },
+  btn: { act: 'Klopfer', jump: 'Sprung', run: 'Rennen' },
   build(sc, c) {
     this.E = ENV.desert(sc, { time: c.time || 'day', rocks: c.rocks });
     this.rocks = this.E.rocks; this.goal = this.rocks[this.rocks.length - 1]; const hf = this.E.hf;
     if (c.wreck) { const w = thopterMesh(sc); w.g.position.set(8, dune(8, 9) + 0.4, 9); w.g.rotation.set(0.15, 0.6, 0.25); w.wings[1].p.rotation.z = 0.8; w.wings[2].p.rotation.z = -0.5; }
     this.water = (c.water || []).map(([x, z]) => { const g = new THREE.Group(); g.add(mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.9, 8), M('#5f7d8c', { metalness: 0.3 }), 0, 0.45, 0)); const r = mesh(new THREE.TorusGeometry(1.2, 0.07, 4, 24), ADD('#8fc4ea', 0.7), 0, 0.2, 0, false); r.rotation.x = Math.PI / 2; g.add(r); g.position.set(x, dune(x, z), z); sc.add(g); return { g, x, z, got: false }; });
     const r0 = this.rocks[0]; this.th = thumperMesh(sc); this.th.g.position.set(r0.x + 2, r0.top, r0.z); this.th.g.rotation.z = 0.5; this.thState = 'item';
-    for (let i = 0; i < 5; i++) { const f = mk('fremen'), a = -0.6 + i * 0.3; f.g.position.set(this.goal.x + Math.sin(a) * 9, this.goal.top, this.goal.z + 12 + Math.cos(a) * 2); sc.add(f.g); }
+    for (let i = 0; i < 5; i++) { const f = mk('sand'), a = -0.6 + i * 0.3; f.g.position.set(this.goal.x + Math.sin(a) * 9, this.goal.top, this.goal.z + 12 + Math.cos(a) * 2); sc.add(f.g); }
     this.beam = beam(sc, this.goal.x, this.goal.top, this.goal.z, '#ffe2b0');
-    placePlayer(sc, mk(c.who || 'paul'), 0, 0, hf, Math.PI);
+    placePlayer(sc, mk(c.who || 'kael'), 0, 0, hf, Math.PI);
     if (c.follower) { this.fol = mk(c.follower); this.fol.g.position.set(2, dune(2, 3), 3); sc.add(this.fol.g); }
     this.W = makeWorm(sc, 30); this.W.mode = 'gone'; this.W.reset(0, 400, Math.PI); this.W.surf = 0;
     this.spk = makePuffs(sc, '#8fc4ea', 0.7, 80, 0.9);
@@ -744,13 +812,13 @@ K.desert = {
     this.beam.material.opacity = 0.16 + Math.sin(performance.now() / 500) * 0.05;
     if (Math.hypot(P.pos.x - this.goal.x, P.pos.z - this.goal.z) < this.goal.r * 0.85 && onRock) return win();
     followCam(P.pos, dt, 9, hf);
-    this.hudData = { t: c.hud, o: this.thState === 'carry' ? 'Setz den Klopfer im Sand (E), wenn der Wurm zu nah kommt.' : this.hunt > 0 ? (onRock ? 'Auf dem Fels bist du sicher. Warte.' : 'Wurm! Erreiche Fels oder lauf.') : 'Erreiche den großen Fels. Geh ohne Rhythmus.', goal: this.goal,
+    this.hudData = { t: c.hud, o: this.thState === 'carry' ? 'Ein Klopfer im Sand lenkt den Wurm ab' : this.hunt > 0 ? (onRock ? 'Auf dem Fels bist du sicher' : 'Wurm! Lauf zum Fels') : 'Erreiche den großen Fels', goal: this.goal,
       m: [{ l: 'Wasser', v: Math.round(this.waterV) + ' %', p: this.waterV, c: '#8fc4ea' }, { l: this.hunt > 0 ? 'Wurm' : 'Wurmnähe', v: this.hunt > 0 ? Math.round(wd) + ' m' : (moving ? (irregular ? 'Sandgang' : 'Rhythmus!') : 'Still'), p: this.hunt > 0 ? 100 - wd / 1.4 : this.att, c: this.att > 70 || this.hunt > 0 ? '#e2553b' : '#e9b97a' }], pr, danger: this.hunt > 0 && !onRock ? clamp(1 - wd / 80, 0, 1) : 0 };
   }
 };
 
 K.ride = {
-  btn: { jump: 'Haken', run: 'An-<br>treiben', act: 'Klopfer<br>E' },
+  btn: { jump: 'Haken', run: 'Antreiben', act: 'Klopfer' },
   build(sc, c) {
     this.E = ENV.desert(sc, { time: c.time || 'dusk', rocks: [[30, -760, 45, 24, '#4a3528']] });
     const hf = this.E.hf; this.hf = hf;
@@ -759,14 +827,14 @@ K.ride = {
     this.tmark = mesh(new THREE.TorusGeometry(2.2, 0.1, 4, 32), ADD('#f3cf9a', 0.8), this.Tp.x, dune(this.Tp.x, this.Tp.z) + 0.2, this.Tp.z, false); this.tmark.rotation.x = Math.PI / 2; sc.add(this.tmark);
     this.mmark = mesh(new THREE.CylinderGeometry(3, 3, 0.4, 24, 1, true), ADD('#8fc4ea', 0.7), this.Mp.x, dune(this.Mp.x, this.Mp.z) + 0.2, this.Mp.z, false); sc.add(this.mmark);
     this.sietch = this.E.rocks[0]; this.beam = beam(sc, this.sietch.x, this.sietch.top, this.sietch.z, c.ram ? '#ffd27a' : '#cfe7ff'); this.beam.visible = false;
-    if (!c.ram) for (let i = 0; i < 4; i++) { const f = mk(i === 0 ? 'chani' : 'fremen'); f.g.position.set(-8 - i * 2.5, dune(-8 - i * 2.5, -70), -70 + i); f.g.rotation.y = Math.PI / 2; sc.add(f.g); }
-    placePlayer(sc, mk('paulF'), 0, 0, hf, Math.PI);
+    if (!c.ram) for (let i = 0; i < 4; i++) { const f = mk(i === 0 ? 'neyra' : 'sand'); f.g.position.set(-8 - i * 2.5, dune(-8 - i * 2.5, -70), -70 + i); f.g.rotation.y = Math.PI / 2; sc.add(f.g); }
+    placePlayer(sc, mk('kaelF'), 0, 0, hf, Math.PI);
     this.W = makeWorm(sc, 32); this.W.mode = 'gone'; this.W.reset(0, -420, 0);
     this.blooms = []; if (c.spice) for (let i = 0; i < 16; i++) { const a = -1.3 + rand() * 2.6, d = 140 + rand() * 520; const x = Math.sin(a) * d * 0.9, z = -90 - Math.abs(Math.cos(a)) * d; const g = new THREE.Group(); g.add(mesh(new THREE.IcosahedronGeometry(1.6, 0), B('#ff8a2a'), 0, 1, 0, false)); g.add(mesh(new THREE.ConeGeometry(5, 26, 10, 1, true), ADD('#ff9a3a', 0.25), 0, 13, 0, false)); g.position.set(x, dune(x, z), z); sc.add(g); this.blooms.push({ g, x, z, got: false }); }
     this.harv = []; for (let i = 0; i < (c.ram ? 9 : 6); i++) { const g = harvesterMesh(sc, '#3d3b37'); g.scale.setScalar(0.75); const x = c.ram ? (rand() - 0.5) * 240 : (rand() < 0.5 ? -1 : 1) * (70 + rand() * 220), z = c.ram ? -120 - rand() * 560 : -150 - rand() * 450; g.position.set(x, dune(x, z), z); this.harv.push({ g, cx: x, cz: z, a: rand() * TAU, r: c.ram ? 8 : 18 + rand() * 18, alive: true }); }
     this.spk = makePuffs(sc, '#ffb15a', 1.2, 260, 0.9);
     this.phase = c.ram ? 'ride' : 'plant'; this.tick = 0; this.lock = false; this.spice = 0; this.rammed = 0; this.hooks = 3; this.inv = 0; this.time = c.time2 || 170; this.stam = 100; this.pass = 0; this.target = null; this.dead = false;
-    if (c.ram) { this.W.mode = 'surface'; this.W.reset(0, 20, Math.PI); this.W.speed = 21; camS.pitch = 0.22; for (let i = 0; i < 4; i++) { const w2 = makeWorm(sc, 24); w2.mode = 'surface'; w2.reset(-40 + i * 26 + (i > 1 ? 26 : 0), 60 + i * 10, Math.PI); w2.speed = 20; (this.allies = this.allies || []).push(w2); } }
+    if (c.ram) { P.h.idle = 'Crouch_Idle_Loop'; this.W.mode = 'surface'; this.W.reset(0, 20, Math.PI); this.W.speed = 21; camS.pitch = 0.22; for (let i = 0; i < 4; i++) { const w2 = makeWorm(sc, 24); w2.mode = 'surface'; w2.reset(-40 + i * 26 + (i > 1 ? 26 : 0), 60 + i * 10, Math.PI); w2.speed = 20; (this.allies = this.allies || []).push(w2); } }
   },
   update(dt) {
     const W = this.W, hf = this.hf, c = this.c; let pr = '';
@@ -783,13 +851,13 @@ K.ride = {
         if (dW < 4) { this.dead = true; W.strike(P.pos.x, P.pos.z); tone(50, 1.4, 0.8, 'sawtooth', 25); return; }
         const hd = Math.hypot(W.pos.x - this.Mp.x, W.pos.z - this.Mp.z);
         if (hd < 15) { this.tick += dt; const pos = (Math.sin(this.tick * 3.4) + 1) / 2; hookUI(true, pos, dM < 6 ? (this.lock ? 'Daneben – warte auf den nächsten Durchgang.' : 'Jetzt: Leertaste im hellen Feld!') : 'Du stehst nicht auf der Markierung!');
-          if (I.jump && dM < 6 && !this.lock) { if (pos > 0.4 && pos < 0.6) { this.phase = 'ride'; hookUI(false); toast('Der Haken sitzt! Er trägt dich.', 3); chime(440); W.speed = 20; } else { this.lock = true; toast('Daneben!'); tone(120, 0.3, 0.3, 'square', 80); } } }
+          if (I.jump && dM < 6 && !this.lock) { if (pos > 0.4 && pos < 0.6) { this.phase = 'ride'; hookUI(false); P.h.idle = 'Crouch_Idle_Loop'; toast('Der Haken sitzt! Er trägt dich.', 3); chime(440); W.speed = 20; } else { this.lock = true; toast('Daneben!'); tone(120, 0.3, 0.3, 'square', 80); } } }
         else { if (this.tick > 0) { this.tick = 0; this.pass++; this.lock = false; toast('Er ist vorbei. Er kehrt um.'); } hookUI(false); }
         setRumble(1 - dW / 160);
       }
       this.E.dust.update(dt, cam.position, 4); this.spk.update(dt);
       followCam(P.pos, dt, 9, hf);
-      this.hudData = { t: c.hud, o: this.phase === 'plant' ? 'Setz den Klopfer in die helle Mulde.' : 'Steh auf der blauen Markierung. Wenn er vorbeizieht: Haken setzen!', goal: this.phase === 'plant' ? this.Tp : this.Mp, m: [{ l: 'Durchgänge', v: String(this.pass), p: 0, c: '#8fc4ea' }], pr };
+      this.hudData = { t: c.hud, o: this.phase === 'plant' ? 'Setz den Klopfer in die Mulde' : 'Warte auf der blauen Markierung', goal: this.phase === 'plant' ? this.Tp : this.Mp, m: [{ l: 'Durchgänge', v: String(this.pass), p: 0, c: '#8fc4ea' }], pr };
       return;
     }
     const I = inp(); this.time -= dt; if (this.time <= 0) return lose('Zu lange geritten.', 'Der Wurm ist erschöpft und taucht ab. Shift treibt ihn an.');
@@ -808,13 +876,13 @@ K.ride = {
     let goal = null; if (!doneN) { let bd = 1e9; (c.ram ? this.harv.filter((h) => h.alive).map((h) => h.g.position) : this.blooms.filter((b) => !b.got)).forEach((b) => { const d = Math.hypot(b.x - W.pos.x, b.z - W.pos.z); if (d < bd) { bd = d; goal = b; } }); } else { goal = this.sietch; if (Math.hypot(W.pos.x - this.sietch.x, W.pos.z - this.sietch.z) < this.sietch.r + 10) return win(); }
     setRumble(0.5); this.E.dust.update(dt, cam.position, 10); this.spk.update(dt);
     followCam(P.pos.clone(), dt, 24, hf, 3);
-    this.hudData = { t: c.hud, o: !doneN ? (c.ram ? 'Ramm die Fördertürme! A/D lenken, Shift antreiben.' : 'Sammle Glimmeradern (orange). A/D lenken, Shift antreiben.') : (c.ram ? 'Reite auf das goldene Licht zu.' : 'Reite zum Dorf (blaues Licht).'), goal,
+    this.hudData = { t: c.hud, o: !doneN ? (c.ram ? 'Ramm die Fördertürme' : 'Sammle Glimmer') : (c.ram ? 'Reite auf das goldene Licht zu.' : 'Reite zum Dorf'), goal,
       m: [c.ram ? { l: 'Fördertürme', v: this.rammed + ' / ' + c.ram, p: this.rammed / c.ram * 100, c: '#ff9a3a' } : { l: 'Glimmer', v: this.spice + ' / ' + c.spice, p: this.spice / c.spice * 100, c: '#ff9a3a' }, { l: 'Haken', v: '●'.repeat(this.hooks) + '○'.repeat(3 - this.hooks), p: this.hooks / 3 * 100, c: '#e9b97a' }, { l: 'Kraft', v: Math.round(this.stam) + ' %', p: this.stam, c: '#8fc4ea' }, { l: 'Zeit', v: Math.ceil(this.time) + ' s', p: this.time / (c.time2 || 170) * 100, c: this.time < 30 ? '#e2553b' : '#c9b79c' }], pr: '', danger: this.inv > 0 ? 0.5 : 0 };
   }
 };
 
 K.stealth = {
-  btn: { run: 'Rennen', sneak: 'Schlei-<br>chen' },
+  btn: { run: 'Rennen', sneak: 'Ducken' },
   build(sc, c) {
     this.E = ENV.hall(sc, { style: c.style });
     this.ev = (c.items || []).map(([x, z]) => { const g = new THREE.Group(); g.add(mesh(new THREE.CylinderGeometry(0.22, 0.22, 1.1, 8), M('#e8d6a8', { emissive: '#8a6a2a' }), 0, 1.1, 0)); g.children[0].rotation.z = Math.PI / 2; g.add(mesh(new THREE.CylinderGeometry(1.2, 1.2, 8, 12, 1, true), ADD('#ffe2a0', 0.2), 0, 4, 0, false)); g.position.set(x, 0, z); sc.add(g); return { g, x, z, got: false }; });
@@ -876,20 +944,20 @@ K.flight = {
     camS.yaw += angDiff(camS.yaw, this.ang) * Math.min(1, dt * 3); followCam(this.pos, dt, 15, null, 2);
     cam.position.x += (rand() - 0.5) * 0.35; cam.position.y += (rand() - 0.5) * 0.35;
     setRumble(0.6);
-    this.hudData = { t: c.hud, o: 'Flieg durch den Sturm. Joystick/WASD: lenken und Höhe, Shift: Schub.', goal: { x: 0, z: -this.dist }, m: [{ l: 'Gleiter', v: Math.max(0, Math.round(this.hp)) + ' %', p: this.hp, c: '#8fc4ea' }, { l: 'Strecke', v: Math.max(0, Math.round(this.dist + this.pos.z)) + ' m', p: -this.pos.z / this.dist * 100, c: '#e9b97a' }, { l: 'Höhe', v: Math.round(this.pos.y - gh) + ' m', p: (this.pos.y - gh) / 85 * 100, c: '#c9b79c' }], pr: '', danger: this.inv > 0 ? 0.6 : 0 };
+    this.hudData = { t: c.hud, o: 'Flieg durch den Sturm', goal: { x: 0, z: -this.dist }, m: [{ l: 'Gleiter', v: Math.max(0, Math.round(this.hp)) + ' %', p: this.hp, c: '#8fc4ea' }, { l: 'Strecke', v: Math.max(0, Math.round(this.dist + this.pos.z)) + ' m', p: -this.pos.z / this.dist * 100, c: '#e9b97a' }, { l: 'Höhe', v: Math.round(this.pos.y - gh) + ' m', p: (this.pos.y - gh) / 85 * 100, c: '#c9b79c' }], pr: '', danger: this.inv > 0 ? 0.6 : 0 };
   }
 };
 function placePlayerDummy() { P.h = { g: new THREE.Group(), anim() {} }; }
 
 K.rescue = {
-  btn: { act: 'Rufen<br>E', jump: 'Sprung', run: 'Rennen' },
+  btn: { act: 'Rufen', jump: 'Sprung', run: 'Rennen' },
   build(sc, c) {
     this.E = ENV.desert(sc, { time: 'day' }); const hf = this.E.hf;
     this.hv = harvesterMesh(sc); this.hp0 = dune(0, -60); this.hv.position.set(0, this.hp0, -60);
     this.th = thopterMesh(sc); this.thp = { x: 42, z: -8 }; this.th.g.position.set(42, dune(42, -8) + 1, -8); this.th.g.rotation.y = 0.4;
     this.crew = []; for (let i = 0; i < c.crew; i++) { const a = i / c.crew * TAU + 0.3, x = Math.cos(a) * 24, z = -60 + Math.sin(a) * 26; const h = mk('worker'); h.g.position.set(x, hf(x, z), z); sc.add(h.g); this.crew.push({ h, st: 'wait' }); }
     (c.npcs || []).forEach((n) => npcAt(sc, this.E, n));
-    placePlayer(sc, mk('paul'), 36, -4, hf, Math.PI + 0.6);
+    placePlayer(sc, mk('kael'), 36, -4, hf, Math.PI + 0.6);
     this.W = makeWorm(sc, 34); this.W.mode = 'deep'; this.W.reset(-320, -420, 0.65); this.W.speed = 520 / c.time; this.time = c.time; this.saved = 0; this.chain = []; this.endT = -1;
   },
   update(dt) {
@@ -907,7 +975,7 @@ K.rescue = {
     followCam(P.pos, dt, 9, hf);
     const waiting = this.crew.filter((m) => m.st === 'wait'); let goal = this.chain.length ? this.thp : null;
     if (!goal && waiting.length) { let bd = 1e9; waiting.forEach((m) => { const d = Math.hypot(m.h.g.position.x - P.pos.x, m.h.g.position.z - P.pos.z); if (d < bd) { bd = d; goal = m.h.g.position; } }); }
-    this.hudData = { t: c.hud, o: this.chain.length ? 'Führ sie zum Gleiter!' : 'Lauf zu den Arbeitern und ruf sie (E).', goal: goal || this.thp, m: [{ l: 'Gerettet', v: this.saved + ' / ' + c.crew, p: this.saved / c.crew * 100, c: '#8fc4ea' }, { l: 'Wurm in', v: Math.ceil(this.time) + ' s', p: this.time / c.time * 100, c: this.time < 20 ? '#e2553b' : '#e9b97a' }], pr, danger: this.time < 15 ? 0.5 : 0 };
+    this.hudData = { t: c.hud, o: this.chain.length ? 'Führ sie zum Gleiter!' : 'Hol die Arbeiter', goal: goal || this.thp, m: [{ l: 'Gerettet', v: this.saved + ' / ' + c.crew, p: this.saved / c.crew * 100, c: '#8fc4ea' }, { l: 'Wurm in', v: Math.ceil(this.time) + ' s', p: this.time / c.time * 100, c: this.time < 20 ? '#e2553b' : '#e9b97a' }], pr, danger: this.time < 15 ? 0.5 : 0 };
   }
 };
 
@@ -916,7 +984,7 @@ K.escape = {
   build(sc, c) {
     this.E = ENV.city(sc); placePlayer(sc, mk(c.who), 0, 0, this.E.hf, Math.PI);
     this.hp = 100; this.time = c.time; this.spawnT = 0.8; this.deb = []; this.puff = makePuffs(sc, '#c8a070', 1.4, 200, 0.6);
-    for (let i = 0; i < 4; i++) { const f = mk('fremen'); f.g.position.set(-6 + i * 4, 0, -30 - i * 3); sc.add(f.g); (this.run = this.run || []).push(f); }
+    for (let i = 0; i < 4; i++) { const f = mk('sand'); f.g.position.set(-6 + i * 4, 0, -30 - i * 3); sc.add(f.g); (this.run = this.run || []).push(f); }
     this.gb = beam(sc, 0, 0, -244, '#ffe2b0');
   },
   update(dt) {
@@ -932,225 +1000,353 @@ K.escape = {
     if (P.pos.z < -238) return win();
     setRumble(0.7); this.E.dust.update(dt, cam.position, 4);
     followCam(P.pos, dt, 8, null);
-    this.hudData = { t: c.hud, o: 'Lauf zum Schutzraum am Ende der Straße! Weich den roten Ringen aus.', goal: { x: 0, z: -244 }, m: [{ l: 'Leben', v: Math.max(0, this.hp) + ' %', p: this.hp, c: '#8fc4ea' }, { l: 'Zeit', v: Math.ceil(this.time) + ' s', p: this.time / c.time * 100, c: this.time < 10 ? '#e2553b' : '#e9b97a' }], pr: '', danger: this.time < 10 ? 0.5 : 0 };
+    this.hudData = { t: c.hud, o: 'Lauf zum Schutzraum', goal: { x: 0, z: -244 }, m: [{ l: 'Leben', v: Math.max(0, this.hp) + ' %', p: this.hp, c: '#8fc4ea' }, { l: 'Zeit', v: Math.ceil(this.time) + ' s', p: this.time / c.time * 100, c: this.time < 10 ? '#e2553b' : '#e9b97a' }], pr: '', danger: this.time < 10 ? 0.5 : 0 };
+  }
+};
+
+/* ================= 3D-Modelle (Quaternius, CC0) ================= */
+const MDL = { ok: false, m: null, f: null, clips: {}, rocks: [] };
+function loadModels() {
+  return new Promise((res) => {
+    if (!THREE.GLTFLoader || !THREE.SkeletonUtils) return res();
+    const L = new THREE.GLTFLoader(), files = ['models/char_m.glb', 'models/char_f.glb', 'models/anim_combat.glb', 'models/rocks.glb'], out = [];
+    let n = 0, fail = false;
+    const done = () => {
+      if (fail || !out[0]) return res();
+      const prep = (sc) => { sc.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } }); sc.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(sc); sc.userData.h = b.max.y - b.min.y; sc.userData.y0 = b.min.y; return sc; };
+      MDL.m = prep(out[0].scene); MDL.f = out[1] ? prep(out[1].scene) : MDL.m;
+      out[0].animations.concat(out[2] ? out[2].animations : []).forEach((a) => { MDL.clips[a.name] = a; });
+      if (out[3]) { out[3].scene.updateMatrixWorld(true); out[3].scene.traverse((o) => { if (o.isMesh) { const g = o.geometry.clone(); g.applyMatrix4(o.matrixWorld); g.computeBoundingBox(); const bb = g.boundingBox; g.translate(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2); g.computeBoundingBox(); MDL.rocks.push(g); } }); }
+      MDL.ok = true; res();
+    };
+    files.forEach((u, i) => L.load(u, (g) => { out[i] = g; if (++n === files.length) done(); }, undefined, () => { if (i < 2) fail = true; if (++n === files.length) done(); }));
+  });
+}
+function rockMesh(w, h, d, col) {
+  if (!MDL.rocks.length) return null;
+  const g = MDL.rocks[(rand() * MDL.rocks.length) | 0], s = g.boundingBox.getSize(new THREE.Vector3());
+  const m = mesh(g, M(col || '#6a4c36', { flatShading: true }), 0, 0, 0); m.scale.set(w / s.x, h / s.y, d / s.z); m.rotation.y = rand() * TAU; m.receiveShadow = true; return m;
+}
+const shade = (c, k) => '#' + new THREE.Color(c).multiplyScalar(k).getHexString();
+function human(o) {
+  if (!MDL.ok) return humanBox(o);
+  const src = o.fem ? MDL.f : MDL.m, g = new THREE.Group(), body = THREE.SkeletonUtils.clone(src);
+  const H = 1.92 * (o.scale || 1), s = H / (src.userData.h || 1.8);
+  body.scale.setScalar(s); body.position.y = -(src.userData.y0 || 0) * s;
+  const bones = {};
+  body.traverse((n) => { if (n.isBone) bones[n.name] = n; if (n.isMesh) { const joint = /Joint/i.test(n.material.name); n.material = n.material.clone(); n.material.color.set(joint ? (o.arm || shade(o.body, 0.6)) : o.body); n.material.roughness = 0.85; n.material.metalness = 0.04; if (n.material.map) n.material.map = null; n.material.needsUpdate = true; } });
+  g.add(body); g.updateMatrixWorld(true);
+  const at = (bn, obj, dx, dy, dz) => { const b = bones[bn]; if (!b) return; const p = b.getWorldPosition(new THREE.Vector3()); obj.position.set(p.x + (dx || 0), p.y + (dy || 0), p.z + (dz || 0)); g.add(obj); g.updateMatrixWorld(true); b.attach(obj); };
+  const hp = bones.Head ? bones.Head.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(0, 1.75, 0);
+  if (o.cloak) { const c = mesh(new THREE.CylinderGeometry(0.27, 0.52, 1.05, 10, 1, true), M(o.cloak, { side: THREE.DoubleSide }), 0, 0, 0); at('spine_02', c, 0, -0.52 + (hp.y - 1.75) * 0.2, -0.03); }
+  if (o.hood) { const hd = new THREE.Group(); hd.add(mesh(new THREE.SphereGeometry(0.155, 10, 8, 0, TAU, 0, Math.PI * 0.62), M(o.hood, { side: THREE.DoubleSide }), 0, 0.02, -0.02)); hd.add(mesh(new THREE.ConeGeometry(0.15, 0.22, 8), M(o.hood), 0, 0.02, -0.15).rotateX(-1.2)); at('Head', hd, 0, 0.09, 0); }
+  if (o.helmet) { at('Head', mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.2, 8), M(o.helmet, { metalness: 0.4, roughness: 0.5 }), 0, 0, 0), 0, 0.13, 0); }
+  if (o.eyes) for (const sx of [-1, 1]) at('Head', mesh(new THREE.SphereGeometry(0.022, 6, 4), B(o.eyes), 0, 0, 0, false), 0.045 * sx, 0.08, 0.115);
+  if (o.spear) { const sp = mesh(new THREE.CylinderGeometry(0.025, 0.025, 2.6, 5), M('#2a2015'), 0, 0, 0); at('hand_r', sp, 0, 0, 0.05); }
+  const mixer = new THREE.AnimationMixer(body), acts = {};
+  const act = (n) => acts[n] || (MDL.clips[n] ? (acts[n] = mixer.clipAction(MDL.clips[n])) : null);
+  const h = { g, t: 0, legs: [], arms: [new THREE.Object3D(), new THREE.Object3D()], mixer, bones, cur: null, state: '', lock: 0, idle: o.idle || 'Idle_Loop', crouch: false, air: false, rig: true,
+    set(n, fade, ts) { const a = act(n); if (!a) return; if (this.state === n) { a.timeScale = ts || 1; return; } a.reset(); a.setLoop(THREE.LoopRepeat); a.timeScale = ts || 1; a.fadeIn(fade || 0.22).play(); if (this.cur && this.cur !== a) this.cur.fadeOut(fade || 0.22); this.cur = a; this.state = n; },
+    once(n, ts, hold) { const a = act(n); if (!a) return 0; a.reset(); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.timeScale = ts || 1; a.fadeIn(0.08).play(); if (this.cur && this.cur !== a) this.cur.fadeOut(0.08); this.cur = a; this.state = n + '#'; const d = a.getClip().duration / (ts || 1); this.lock = hold ? 1e9 : d - 0.1; return d; },
+    anim(sp, dt) {
+      if (this.lock > 0) this.lock -= dt;
+      else { let n = this.idle, ts = 1; if (this.air) n = 'Jump_Loop'; else if (this.crouch) { n = sp > 0.3 ? 'Crouch_Fwd_Loop' : 'Crouch_Idle_Loop'; ts = sp > 0.3 ? sp / 2 : 1; } else if (sp > 9.4) { n = 'Sprint_Loop'; ts = sp / 8.5; } else if (sp > 4.2) { n = 'Jog_Fwd_Loop'; ts = sp / 5.5; } else if (sp > 0.3) { n = 'Walk_Loop'; ts = sp / 1.9; } this.set(n, 0.22, clamp(ts, 0.6, 1.9)); }
+      mixer.update(dt);
+    } };
+  h.anim(0, 0);
+  return h;
+}
+function addBlade(h) {
+  const b = mesh(new THREE.BoxGeometry(0.04, 0.05, 0.8), M('#d8d8d0', { metalness: 0.7, roughness: 0.3, emissive: '#000000' }), 0, 0, 0);
+  if (h.rig && h.bones.hand_r) { const hb = h.bones.hand_r, p = hb.getWorldPosition(new THREE.Vector3()); h.g.updateMatrixWorld(true); b.position.copy(h.g.worldToLocal(p.clone())); b.position.z += 0.42; h.g.add(b); h.g.updateMatrixWorld(true); hb.attach(b); h.idle = 'Sword_Idle'; }
+  else { b.position.set(0, -0.66, 0.3); h.arms[1].add(b); }
+  h.blade = b; return b;
+}
+
+/* ================= Hafen und Verfolgung ================= */
+ENV.harbor = function (sc) {
+  sc.background = new THREE.Color('#7f8a8d'); sc.fog = new THREE.Fog('#7f8a8d', 40, 230);
+  sc.add(new THREE.HemisphereLight('#e4ecee', '#3a4640', 0.95));
+  const sun = new THREE.DirectionalLight('#f0f4f5', 0.7); sun.position.set(-30, 60, 20); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 1, far: 200 }); sc.add(sun, sun.target);
+  sc.add(mesh(new THREE.BoxGeometry(16, 2, 340), M('#6f736d'), 0, -1, -150));
+  for (let z = 10; z > -320; z -= 6) sc.add(mesh(new THREE.BoxGeometry(16, 0.04, 0.12), B('#5a5f5a'), 0, 0.02, z, false));
+  for (let z = 0; z > -310; z -= 24) for (const s of [-1, 1]) sc.add(mesh(new THREE.CylinderGeometry(0.28, 0.34, 0.8, 8), M('#2e3230'), s * 7.4, 0.4, z));
+  let k = 0; for (let z = -12; z > -310; z -= 36) { const s = k++ % 2 ? 1 : -1; sc.add(mesh(new THREE.CylinderGeometry(0.08, 0.1, 5, 6), M('#2a2d2c'), s * 7.5, 2.5, z)); sc.add(mesh(new THREE.SphereGeometry(0.3, 8, 6), B('#ffe6b0'), s * 7.5, 5.1, z, false)); }
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), M('#3f5a64', { roughness: 0.3, metalness: 0.3 })); sea.rotation.x = -Math.PI / 2; sea.position.set(0, -1.6, -150); sc.add(sea);
+  for (let z = -20; z > -340; z -= 38) sc.add(mesh(new THREE.BoxGeometry(16, 10 + rand() * 9, 32), M(rand() < 0.5 ? '#7d7a72' : '#686a64'), -42, 4, z));
+  for (let i = 0; i < 4; i++) { const z = -40 - i * 72; sc.add(mesh(new THREE.BoxGeometry(7, 3.5, 26), M('#3a3330'), 17, -0.6, z)); sc.add(mesh(new THREE.CylinderGeometry(0.2, 0.2, 14, 6), M('#4a3e30'), 17, 7, z)); }
+  const boat = new THREE.Group(); boat.add(mesh(new THREE.BoxGeometry(5, 2, 12), M('#2a2420'), 0, -0.6, 0)); boat.add(mesh(new THREE.BoxGeometry(3, 1.6, 4), M('#5a4a3a'), 0, 1, 1)); boat.position.set(0, 0, -322); sc.add(boat);
+  const crates = []; for (let z = -26; z > -296; z -= 10 + rand() * 9) { const x = (rand() - 0.5) * 10, w = 1.3 + rand() * 1.1, c = mesh(new THREE.BoxGeometry(w, w, w), M(rand() < 0.5 ? '#8a6a44' : '#6f5638'), x, w / 2, z); c.rotation.y = rand() * 0.6; sc.add(c); crates.push({ x, z, r: w * 0.62, h: w }); }
+  return { hf: (x, z) => { for (const c of crates) if (Math.abs(x - c.x) < c.r * 0.8 && Math.abs(z - c.z) < c.r * 0.8) return c.h; return 0; }, hfCam: null, crates, sea, dust: makeDust(sc, '#d0dadd', 900, 90), wind: 7,
+    collide(p) { p.x = clamp(p.x, -7.3, 7.3); p.z = Math.min(p.z, 8); for (const c of crates) { if (p.y > c.h - 0.35) continue; const dx = p.x - c.x, dz = p.z - c.z, rr = c.r + 0.35; if (Math.abs(dx) < rr && Math.abs(dz) < rr) { if (rr - Math.abs(dx) < rr - Math.abs(dz)) p.x = c.x + Math.sign(dx || 1) * rr; else p.z = c.z + Math.sign(dz || 1) * rr; } } },
+    follow() { sea.position.y = -1.6 + Math.sin(performance.now() / 1400) * 0.15; } };
+};
+K.chase = {
+  btn: { jump: 'Sprung', run: 'Sprint' },
+  build(sc, c) {
+    this.E = ENV.harbor(sc);
+    placePlayer(sc, mk(c.who), 0, 4, this.E.hf, Math.PI);
+    this.spy = mk('spy'); sc.add(this.spy.g); this.sp = new THREE.Vector3(0, 0, -15); this.spy.g.position.copy(this.sp); this.spy.g.rotation.y = Math.PI;
+    this.tx = 0; this.stam = 100; this.barrels = []; this.bT = 3; this.slow = 0; this.endT = -1; this.burst = 0;
+    this.puff = makePuffs(sc, '#cfd8dc', 0.6, 120, 0.6);
+  },
+  update(dt) {
+    const c = this.c, E = this.E, sp = this.sp; E.follow();
+    if (this.endT >= 0) { this.endT += dt; this.spy.anim(0, dt); P.h.anim(0, dt); followCam(P.pos, dt, 7, null); if (this.endT > 1.4) win(); return; }
+    this.slow -= dt;
+    const runOk = this.stam > 2, cfg = this.slow > 0 ? { walk: 2.5, run: 3, jump: false } : { walk: 5.5, run: runOk ? 11.4 : 6.2, jump: true };
+    const I = movePlayer(dt, cfg, E.hf, (p) => E.collide(p));
+    this.stam = clamp(this.stam + (I.run && P.speed > 6 ? -21 : 13) * dt, 0, 100);
+    const d = Math.hypot(sp.x - P.pos.x, sp.z - P.pos.z);
+    this.burst -= dt; if (d < 7 && this.burst < -2.5) this.burst = 1.2;
+    const v = this.burst > 0 ? 10.6 : d > 26 ? 8.2 : 9.6 + Math.sin(performance.now() / 900) * 0.5;
+    let blocked = E.crates.find((k) => k.z < sp.z && k.z > sp.z - 9 && Math.abs(k.x - this.tx) < k.r + 0.9);
+    if (blocked) { const opts = [-5.5, -3, 0, 3, 5.5].filter((x) => !E.crates.some((k) => k.z < sp.z && k.z > sp.z - 10 && Math.abs(k.x - x) < k.r + 0.9)); if (opts.length) this.tx = opts.reduce((a, b) => (Math.abs(b - sp.x) < Math.abs(a - sp.x) ? b : a)); }
+    sp.x += clamp(this.tx - sp.x, -6 * dt, 6 * dt); sp.z -= v * dt; sp.y = 0;
+    this.spy.g.position.copy(sp); this.spy.g.rotation.y = Math.PI + clamp(this.tx - sp.x, -1, 1) * 0.4; this.spy.anim(v, dt);
+    this.bT -= dt; if (this.bT <= 0 && d < 40 && d > 5) { this.bT = 2.6 + rand() * 1.6; const b = mesh(new THREE.CylinderGeometry(0.45, 0.45, 1.1, 12), M('#5a3e26'), sp.x, 0.45, sp.z + 1.5); b.rotation.z = Math.PI / 2; scene.add(b); this.barrels.push({ b, x: sp.x, z: sp.z + 1.5, vx: (P.pos.x - sp.x) * 0.08 }); tone(180, 0.2, 0.15, 'triangle', 120); }
+    this.barrels = this.barrels.filter((o) => { o.z += 10 * dt; o.x = clamp(o.x + o.vx * dt, -7, 7); o.b.position.set(o.x, 0.45, o.z); o.b.rotation.x += dt * 12; if (this.slow <= 0 && P.pos.y < 0.9 && Math.abs(o.x - P.pos.x) < 0.95 && Math.abs(o.z - P.pos.z) < 0.7) { this.slow = 1.1; toast('Gestolpert!', 1); tone(90, 0.3, 0.3, 'sawtooth', 50); this.puff.emit(P.pos.x, 0.5, P.pos.z, 14, 4, 3); P.h.once && P.h.once('Hit_Chest', 1.6); } if (o.z > P.pos.z + 30) { scene.remove(o.b); return false; } return true; });
+    this.puff.update(dt); E.dust.update(dt, cam.position, E.wind);
+    if (d < 1.9) { this.endT = 0; this.spy.once && this.spy.once('Death01', 1.4, true); P.h.once && P.h.once('PickUp_Kneeling', 1.2, true); this.barrels.forEach((o) => scene.remove(o.b)); this.barrels = []; chime(600); return; }
+    if (sp.z < -312) return lose('Er ist entkommen', 'Spar den Sprint für freie Strecken und spring über die Fässer.');
+    followCam(P.pos, dt, 7.5, null);
+    this.hudData = { t: '', o: c.obj, goal: sp, m: [{ l: 'Abstand', v: Math.round(d) + ' m', p: 100 - d * 2.5, c: '#e3b06f' }, { l: 'Ausdauer', v: Math.round(this.stam) + ' %', p: this.stam, c: '#8fc4ea' }], pr: '', danger: this.slow > 0 ? 0.4 : 0 };
   }
 };
 
 /* ================= story content ================= */
-const TRK = { m: 'Dream of Arrakis' };
 const CH = [
-  { k: 'KAPITEL I', title: 'Die Glasküste', col: '#e9b97a', drone: 55, scenes: [
-    { t: 'Merrow · Übung mit Brannoc', kind: 'duel', trk: 'Herald of the Change', env: 'caladan', who: 'paulC', hud: 'MERROW · ÜBUNGSHOF', pShield: true, center: [0, -6], R: 11,
+  { k: 'KAPITEL I', title: 'Die Glasküste', col: '#e9b97a', art: 'linear-gradient(160deg,#55666b 0%,#28322f 55%,#140f0b 100%)', drone: 55, scenes: [
+    { t: 'Übung mit Brannoc', kind: 'duel', env: 'caladan', who: 'kaelC', hud: 'MERROW · ÜBUNGSHOF', pShield: true, center: [0, -6], R: 11,
       txt: 'Regen über der Glasküste. Brannoc, Waffenmeister des Hauses Varen, schont dich nicht: Schirme an, Klingen gezogen. Ein schneller Hieb prallt am Schirm ab – nur die langsame Klinge dringt durch.',
-      hint: 'Leertaste kurz = schneller Hieb · Leertaste halten und loslassen = langsame Klinge (durchdringt Schirme) · E = Parade, wenn sein Ring aufleuchtet · Shift = ausweichen.',
-      obj: 'Besiege Brannoc. Gegen seinen Schirm hilft nur die langsame Klinge.', foes: [{ name: 'Brannoc', m: 'gurney', hp: 100, shield: true, spd: 3.6, dmg: 0.8, slowP: 0.5, feint: 0.15 }],
+      obj: 'Besiege Brannoc', foes: [{ name: 'Brannoc', m: 'brannoc', hp: 100, shield: true, spd: 3.6, dmg: 0.8, slowP: 0.5, feint: 0.15 }],
       out: ['Brannoc grinst', 'Er steckt die Klinge weg. „Geduld schlägt Kraft.“ Morgen bricht das Haus Varen nach Khara auf, in die Wüste.'] },
-    { t: 'Die Taucherglocke', kind: 'hold', trk: 'Gom Jabbar', env: 'room', envOpt: { tint: '#0a1a24' }, who: 'paulC', hud: 'MERROW · DIE TIEFENPROBE', dur: 26, rate: 4.2, cam: [1.4, 2.3, 2.6, 0, 1.5, -1.6], npcs: [{ m: 'mohiam', x: -0.2, z: -2.6, r: 0 }],
-      txt: 'Jeder Erbe des Hauses Varen besteht die Tiefenprobe: In der alten Taucherglocke sinkst du zum Meeresgrund. Die Lotsin Veyra beobachtet dich. Wer die Leine zieht, gilt als nicht bereit.',
-      hint: 'Halte die Leertaste (oder „Halten“) gedrückt – das ist deine Hand an der Leine, die du nicht ziehst. Drück E, wenn der Ring am größten ist: So atmest du ruhig. Lass nicht los.',
-      failR: ['Du hast die Leine gezogen.', 'Die Glocke steigt. Halte die Leertaste durchgehend gedrückt.'], failP: ['Der Druck war stärker.', 'Atme im Takt: E genau dann, wenn der Ring am größten ist.'],
-      out: ['Bereit', 'Die Glocke steigt. Veyra nickt knapp. „Du hörst auf dein Atmen, nicht auf deine Angst. Das wirst du da draußen brauchen.“'] },
-    { t: 'Ankunft in Sarrak', kind: 'talk', trk: 'Leaving Caladan', env: 'hall', envOpt: { style: 'day' }, who: 'paul', hud: 'KHARA · DIE FESTE SARRAK', start: [0, 2],
+    { t: 'Der Spion im Hafen', kind: 'chase', who: 'kaelC', hud: '',
+      txt: 'Ein Fremder hat die versiegelten Befehle deines Vaters gestohlen. Er rennt zum Hafen, wo ein Boot auf ihn wartet.',
+      obj: 'Hol den Spion ein', out: ['Das Siegel der Dravos', 'Unter dem Mantel des Spions steckt das Zeichen der Dravos. Sie wissen längst, dass Haus Varen nach Khara geht.'] },
+    { t: 'Ankunft in Sarrak', kind: 'talk', env: 'hall', envOpt: { style: 'day' }, who: 'kael', hud: 'KHARA · DIE FESTE SARRAK', start: [0, 2],
       txt: 'Khara. Glut, Staub, eine fremde Festung. Haus Varen soll hier die Glimmer-Minen übernehmen – die Minen, die Haus Dravos jahrzehntelang ausgebeutet hat.',
-      hint: 'Lauf mit WASD/Joystick. Geh zu den Personen und sprich mit ihnen (E). Danach wartet der Gleiter am Ende der Halle.',
-      npcs: [{ name: 'Herzog Aldric', m: 'leto', x: -20, z: -40, lines: ['Die Dravos haben uns diese Wüste nicht freiwillig überlassen, Kael.', 'Wer hier herrschen will, muss mit den Leuten der Wüste reden – nicht über sie.'] },
-        { name: 'Hauptfrau Mira', m: 'duncan', x: 20, z: -70, lines: ['Ich war bei den Felsdörfern draußen. Das Sandvolk lebt dort, wo es keine Karte gibt.', 'Sie lassen sich nicht kaufen. Aber sie hören zu.'] },
-        { name: 'Ilsa', m: 'jessica', x: -40, z: -100, lines: ['Deine Mutter traut dieser Festung nicht. Die Wände hier haben zu lange den Dravos gehört.', 'Halte die Augen offen, Kael.'] },
-        { name: 'Meister Oren', m: 'yueh', x: 0, z: -140, lines: ['Die Schirmgeneratoren laufen. Ich prüfe sie selbst, jede Nacht.', 'Geh nur, junger Herr. Hier bist du sicher.'] },
-        { name: 'Kartografin Teshe', m: 'kynes', x: 20, z: -190, lines: ['Ich vermesse Khara seit zwanzig Jahren. Die Wüste wandert – und mit ihr die Würmer.', 'Komm mit zur Mine. Dann siehst du, was Glimmer kostet.'] }],
-      goal: { x: 0, z: -228, r: 8, label: 'Geh zum Gleiter am Ende der Halle.' }, out: ['Zur Mine', 'Aldric, Teshe und du steigen in den Gleiter. Unter euch flimmert die Wüste.'] },
-    { t: 'Die Glimmer-Mine', kind: 'rescue', trk: 'Ripples in the Sand', who: 'paul', hud: 'KHARA · DIE OSTMINE', crew: 5, need: 4, time: 75,
+      npcs: [{ name: 'Herzog Aldric', m: 'aldric', x: -20, z: -40, lines: ['Die Dravos haben uns diese Wüste nicht freiwillig überlassen, Kael.', 'Wer hier herrschen will, muss mit den Leuten der Wüste reden – nicht über sie.'] },
+        { name: 'Hauptfrau Mira', m: 'mira', x: 20, z: -70, lines: ['Ich war bei den Felsdörfern draußen. Das Sandvolk lebt dort, wo es keine Karte gibt.', 'Sie lassen sich nicht kaufen. Aber sie hören zu.'] },
+        { name: 'Ilsa', m: 'ilsa', x: -40, z: -100, lines: ['Deine Mutter traut dieser Festung nicht. Die Wände hier haben zu lange den Dravos gehört.', 'Halte die Augen offen, Kael.'] },
+        { name: 'Meister Oren', m: 'oren', x: 0, z: -140, lines: ['Die Schirmgeneratoren laufen. Ich prüfe sie selbst, jede Nacht.', 'Geh nur, junger Herr. Hier bist du sicher.'] },
+        { name: 'Kartografin Teshe', m: 'teshe', x: 20, z: -190, lines: ['Ich vermesse Khara seit zwanzig Jahren. Die Wüste wandert – und mit ihr die Würmer.', 'Komm mit zur Mine. Dann siehst du, was Glimmer kostet.'] }],
+      goal: { x: 0, z: -228, r: 8, label: 'Geh zum Gleiter' }, out: ['Zur Mine', 'Aldric, Teshe und du steigen in den Gleiter. Unter euch flimmert die Wüste.'] },
+    { t: 'Die Glimmer-Mine', kind: 'rescue', who: 'kael', hud: 'KHARA · DIE OSTMINE', crew: 5, need: 4, time: 75,
       txt: 'Wurmzeichen an der Ostmine. Der Förderturm ist verloren – die Arbeiter darin nicht. Herzog Aldric befiehlt: Menschen zuerst.',
-      hint: 'Lauf zu den Arbeitern und ruf sie mit E – sie folgen dir in einer Kette. Führ sie zum Gleiter. Wenn der Wurm kommt, sei weit weg vom Förderturm.',
-      npcs: [{ m: 'leto', x: 46, z: -4, r: -1.6 }, { m: 'kynes', x: 47, z: -12, r: -1.4 }], out: ['Glimmer', 'Hinter euch versinkt der Turm. Glimmerstaub hängt in der Luft – und für einen Herzschlag glaubst du, Bilder darin zu sehen.'] },
-    { t: 'Die Nacht der Feuer', kind: 'stealth', trk: 'Night on Arrakis', style: 'night', who: 'paul', guardM: 'sardaukar', hud: 'SARRAK · DIE NACHT', items: [], itemN: '',
+      npcs: [{ m: 'aldric', x: 46, z: -4, r: -1.6 }, { m: 'teshe', x: 47, z: -12, r: -1.4 }], out: ['Glimmer', 'Hinter euch versinkt der Turm. Glimmerstaub hängt in der Luft – und für einen Herzschlag glaubst du, Bilder darin zu sehen.'] },
+    { t: 'Die Nacht der Feuer', kind: 'stealth', style: 'night', who: 'kael', guardM: 'trooper', hud: 'SARRAK · DIE NACHT', items: [], itemN: '',
       txt: 'Die Schirme der Feste sind erloschen. Truppen der Dravos in den Hallen. Du musst zu deiner Mutter.',
-      hint: 'Bleib aus den Sichtkegeln der Wachen. Säulen verdecken dich. C oder „Schleichen“ = langsamer, aber schwerer zu sehen. Rennen fällt auf.',
       guards: [[[-40, -32], [40, -32]], [[-20, -56], [-20, -128]], [[20, -80], [20, -152], [40, -152], [40, -80]], [[0, -104], [0, -176]], [[-40, -176], [20, -176]], [[-20, -204], [20, -204]]],
-      npcs: [{ m: 'jessica', x: 0, z: -232, r: 0 }], goal: { x: 0, z: -230, r: 7, label: 'Erreiche Ilsa am Ende der Halle.' }, out: ['Raus hier', 'Ilsa hat einen Gleiter am Hinterhof. Hinter euch brennt Sarrak.'] },
-    { t: 'Flug durch den Sturm', kind: 'flight', trk: 'Holy War', hud: 'KHARA · DER STURM', dist: 1000,
+      npcs: [{ m: 'ilsa', x: 0, z: -232, r: 0 }], goal: { x: 0, z: -230, r: 7, label: 'Erreiche Ilsa' }, out: ['Raus hier', 'Ilsa hat einen Gleiter am Hinterhof. Hinter euch brennt Sarrak.'] },
+    { t: 'Flug durch den Sturm', kind: 'flight', hud: 'KHARA · DER STURM', dist: 1000,
       txt: 'Hinter euch die Jäger der Dravos, vor euch eine Sturmwand, die Metall zerreißt. Der einzige Ausweg führt mitten hinein.',
-      hint: 'Joystick/WASD: links/rechts lenken, oben/unten Höhe. Shift = Schub. Weiche den Felsnadeln aus. Wo es flackert, schlägt gleich ein Blitz ein.',
       out: ['Durch', 'Der Gleiter fällt aus dem Sturm in stille Dünen. Ihr lebt. Um euch nichts als Sand.'] },
-    { t: 'Die Offene Wüste', kind: 'desert', trk: 'Stillsuits', who: 'paul', follower: 'jessica', wreck: true, hud: 'KHARA · DIE OFFENE WÜSTE', rocks: [[-24, -70, 9, 4], [32, -128, 10, 4], [-18, -176, 8, 4], [6, -248, 30, 14, '#4f3b2c']], water: [[8, -40], [-34, -104], [24, -158], [-8, -212]],
+    { t: 'Die Offene Wüste', kind: 'desert', who: 'kael', follower: 'ilsa', wreck: true, hud: 'KHARA · DIE OFFENE WÜSTE', rocks: [[-24, -70, 9, 4], [32, -128, 10, 4], [-18, -176, 8, 4], [6, -248, 30, 14, '#4f3b2c']], water: [[8, -40], [-34, -104], [24, -158], [-8, -212]],
       txt: 'Zu Fuß durch die Dünen. Gleichmäßige Schritte locken den Wurm. Am Horizont ragt Fels auf – dort leben vielleicht Leute des Sandvolks.',
-      hint: 'Geh im Sandgang: wechsle Gehen, Stehen und Rennen (Shift). Auf Fels bist du sicher. Sammle Wasser. Den Klopfer auf dem ersten Fels kannst du mit E in den Sand setzen.',
       out: ['Das Sandvolk', 'Auf dem Fels warten Gestalten in Sandmänteln. Ihre Anführerin Tarja mustert euch lange. Dann reicht sie Ilsa Wasser.'] },
-    { t: 'Die Kreisprobe', kind: 'duel', trk: 'My Road Leads into the Desert', env: 'sietch', envOpt: { crowd: 0 }, who: 'paulF', hud: 'DIE FELSENHALLE', center: [0, 0], R: 9, crowd: 12,
-      txt: 'Ravik will keine Fremden im Dorf. Nach dem Brauch des Sandvolks entscheidet die Kreisprobe: wer zuerst dreimal getroffen am Boden liegt, gibt nach. Keine Schirme.',
-      hint: 'Ohne Schirme trifft jeder Hieb. Ravik ist schnell – pariere (E), wenn sein Ring leuchtet, dann schlag zurück.', obj: 'Gewinne die Kreisprobe gegen Ravik.',
-      foes: [{ name: 'Ravik', m: 'jamis', hp: 100, spd: 4.4, dmg: 1.1, slowP: 0.3, feint: 0.25, wait: 1 }],
+    { t: 'Die Kreisprobe', kind: 'duel', env: 'sietch', envOpt: { crowd: 0 }, who: 'kaelF', hud: 'DIE FELSENHALLE', center: [0, 0], R: 9, crowd: 12,
+      txt: 'Ravik will keine Fremden im Dorf. Nach dem Brauch des Sandvolks entscheidet die Kreisprobe: wer zuerst dreimal getroffen am Boden liegt, gibt nach. Keine Schirme.', obj: 'Besiege Ravik',
+      foes: [{ name: 'Ravik', m: 'ravik', hp: 100, spd: 4.4, dmg: 1.1, slowP: 0.3, feint: 0.25, wait: 1 }],
       out: ['Aufgenommen', 'Ravik bleibt sitzen und lacht außer Atem. Er reicht dir die Hand. „Du kämpfst wie einer von uns.“ Das Dorf nimmt euch auf.'] }
   ] },
-  { k: 'KAPITEL II', title: 'Das Sandvolk', col: '#8fc4ea', drone: 49, scenes: [
-    { t: 'Die Felsenhalle', kind: 'talk', trk: 'The Sietch', env: 'sietch', who: 'paulF', hud: 'DIE FELSENHALLE', start: [0, 30],
+  { k: 'KAPITEL II', title: 'Das Sandvolk', col: '#8fc4ea', art: 'linear-gradient(160deg,#b8743a 0%,#5a3016 55%,#1a0f08 100%)', drone: 49, scenes: [
+    { t: 'Die Felsenhalle', kind: 'talk', env: 'sietch', who: 'kaelF', hud: 'DIE FELSENHALLE', start: [0, 30],
       txt: 'Monate im Fels. Wasser ist hier heiliger als Gold. Du lernst, wie das Sandvolk lebt – und dass es die Dravos seit Generationen bekämpft.',
-      hint: 'Sprich mit Tarja, Neyra und Ilsa. Dann geh zur Zisterne des Dorfes.',
-      npcs: [{ name: 'Tarja', m: 'stilgar', x: -12, z: 10, lines: ['Die Dravos nennen uns Staub. Sie wissen nicht, wie viele wir sind.', 'Du kennst ihre Festungen von innen. Das macht dich wertvoll – oder gefährlich.'] },
-        { name: 'Neyra', m: 'chaniB', x: 14, z: 4, lines: ['Du gehst immer noch wie ein Stadtmensch. Zu gleichmäßig.', 'Morgen zeig ich dir die Würmer. Aus der Nähe.'] },
-        { name: 'Ilsa', m: 'jessica', x: 6, z: -18, lines: ['Ich lerne ihre Heilkunst. Sie kennen Kräuter, von denen Merrow nie gehört hat.', 'Wir sind hier keine Gäste mehr, Kael. Wir gehören dazu.'] }],
-      goal: { x: 0, z: -30, r: 8, label: 'Geh zur Zisterne des Dorfes.', col: '#8fc4ea' }, out: ['Ein neuer Name', 'An der Zisterne gibt dir Tarja einen Dorfnamen: Sarun – „der vom Meer kam“.'] },
-    { t: 'Überfall auf den Konvoi', kind: 'duel', trk: 'Spice', env: 'desert', envOpt: { time: 'day' }, who: 'paulF', hud: 'DIE OFFENE WÜSTE', center: [0, -10], R: 12,
-      txt: 'Neyra führt den Überfall auf einen Glimmer-Konvoi der Dravos. Die Wachen tragen Schirme. Du kennst den Trick: nur die langsame Klinge.',
-      hint: 'Drei Gegner mit Schirm. Schnelle Hiebe prallen ab – Leertaste halten, dann loslassen. Pariere ihre Angriffe (E).', obj: 'Schalte die drei Konvoiwachen aus.',
-      foes: [{ name: 'Wache', m: 'harkonnen', hp: 60, shield: true, spd: 3.2, dmg: 0.9 }, { name: 'Wache', m: 'harkonnen', hp: 60, shield: true, spd: 3.2, dmg: 0.9 }, { name: 'Hauptmann', m: 'harkonnen', hp: 90, shield: true, spd: 3.6, dmg: 1.1, feint: 0.2 }],
+      npcs: [{ name: 'Tarja', m: 'tarja', x: -12, z: 10, lines: ['Die Dravos nennen uns Staub. Sie wissen nicht, wie viele wir sind.', 'Du kennst ihre Festungen von innen. Das macht dich wertvoll – oder gefährlich.'] },
+        { name: 'Neyra', m: 'neyraB', x: 14, z: 4, lines: ['Du gehst immer noch wie ein Stadtmensch. Zu gleichmäßig.', 'Morgen zeig ich dir die Würmer. Aus der Nähe.'] },
+        { name: 'Ilsa', m: 'ilsa', x: 6, z: -18, lines: ['Ich lerne ihre Heilkunst. Sie kennen Kräuter, von denen Merrow nie gehört hat.', 'Wir sind hier keine Gäste mehr, Kael. Wir gehören dazu.'] }],
+      goal: { x: 0, z: -30, r: 8, label: 'Geh zur Zisterne', col: '#8fc4ea' }, out: ['Ein neuer Name', 'An der Zisterne gibt dir Tarja einen Dorfnamen: Sarun – „der vom Meer kam“.'] },
+    { t: 'Überfall auf den Konvoi', kind: 'duel', env: 'desert', envOpt: { time: 'day' }, who: 'kaelF', hud: 'DIE OFFENE WÜSTE', center: [0, -10], R: 12,
+      txt: 'Neyra führt den Überfall auf einen Glimmer-Konvoi der Dravos. Die Wachen tragen Schirme. Du kennst den Trick: nur die langsame Klinge.', obj: 'Schalte die Wachen aus',
+      foes: [{ name: 'Wache', m: 'dravos', hp: 60, shield: true, spd: 3.2, dmg: 0.9 }, { name: 'Wache', m: 'dravos', hp: 60, shield: true, spd: 3.2, dmg: 0.9 }, { name: 'Hauptmann', m: 'dravos', hp: 90, shield: true, spd: 3.6, dmg: 1.1, feint: 0.2 }],
       out: ['Der Glimmer gehört dem Fels', 'Die Wachen ergeben sich. Neyra nickt dir zu – zum ersten Mal ohne Spott.'] },
-    { t: 'Der erste Ritt', kind: 'ride', trk: 'A Time of Quiet Between the Storms', hud: 'DIE PROBE DES REITERS', spice: 6, time: 'dusk', time2: 160,
+    { t: 'Der erste Ritt', kind: 'ride', hud: 'DIE PROBE DES REITERS', spice: 6, time: 'dusk', time2: 160,
       txt: 'Heute wirst du Reiter – vor dem ganzen Dorf. Setz den Klopfer, lauf auf den Kamm, wirf den Haken. Dann reite.',
-      hint: '1. Klopfer in die helle Mulde (E). 2. Auf die blaue Markierung. 3. Wenn der Wurm vorbeizieht: Leertaste im hellen Feld. 4. A/D oder Joystick lenken, Shift treibt an. Sammle 6 Glimmeradern, meide die Fördertürme.',
       out: ['Reiter', 'Ein riesiger Wurm, alt und grau. Das Dorf ruft deinen neuen Namen über den Sand.'] },
-    { t: 'Der Hof der Dravos', kind: 'duel', trk: 'Eclipse', env: 'giedi', who: 'feyd', hud: 'VALDRA · DIE ARENA', center: [0, -10], R: 20, pName: 'Syl Dravos',
-      txt: 'Ein Blick auf die andere Seite. Auf der Heimatwelt Valdra unter rotem Himmel bist du Syl Dravos, Erbin ihres Hauses. Der Hof will sehen, ob sie stark genug ist, Khara zurückzuholen.',
-      hint: 'Drei Herausforderer greifen dich an. Pariere (E), schlag zu (Leertaste). Der Hof jubelt über Paraden.', obj: 'Gewinne den Schaukampf.',
-      foes: [{ name: 'Herausforderer', m: 'prisoner', hp: 45, spd: 3, dmg: 0.8 }, { name: 'Herausforderer', m: 'prisoner', hp: 45, spd: 3, dmg: 0.8 }, { name: 'Champion', m: 'prisoner', hp: 60, spd: 3.6, dmg: 1 }],
+    { t: 'Der Hof der Dravos', kind: 'duel', env: 'giedi', who: 'syl', hud: 'VALDRA · DIE ARENA', center: [0, -10], R: 20, pName: 'Syl Dravos',
+      txt: 'Ein Blick auf die andere Seite. Auf der Heimatwelt Valdra unter rotem Himmel bist du Syl Dravos, Erbin ihres Hauses. Der Hof will sehen, ob sie stark genug ist, Khara zurückzuholen.', obj: 'Gewinne den Schaukampf',
+      foes: [{ name: 'Herausforderer', m: 'fighter', hp: 45, spd: 3, dmg: 0.8 }, { name: 'Herausforderer', m: 'fighter', hp: 45, spd: 3, dmg: 0.8 }, { name: 'Champion', m: 'fighter', hp: 60, spd: 3.6, dmg: 1 }],
       out: ['Die Erbin', 'Der Hof tobt. Syl wischt die Klinge ab und blickt nach Süden, Richtung Khara. „Ich hole uns zurück, was uns gehört.“'] },
-    { t: 'Die Blaue Quelle', kind: 'hold', trk: 'Water of Life', env: 'sietch', envOpt: { vision: true, crowd: 6 }, who: 'paulF', hud: 'DIE BLAUE QUELLE', dur: 30, rate: 5, cam: [3, 2.6, 4, 0, 1.4, -1], painL: 'Kälte', npcs: [{ m: 'chaniB', x: 1.6, z: -1.2, r: -2 }, { m: 'jessica', x: -1.8, z: -1.5, r: 2 }],
+    { t: 'Die Blaue Quelle', kind: 'hold', env: 'sietch', envOpt: { vision: true, crowd: 6 }, who: 'kaelF', hud: 'DIE BLAUE QUELLE', dur: 30, rate: 5, cam: [3, 2.6, 4, 0, 1.4, -1], painL: 'Kälte', npcs: [{ m: 'neyraB', x: 1.6, z: -1.2, r: -2 }, { m: 'ilsa', x: -1.8, z: -1.5, r: 2 }],
       txt: 'Tief im Fels liegt eine Quelle, so kalt, dass sie Gedanken lähmt. Wer darin ausharrt, so sagt das Sandvolk, sieht die Wege der Würmer.',
-      hint: 'Halte die Leertaste: Bleib im Wasser. Drück E, wenn der Ring am größten ist – so bleibst du bei Sinnen. Lass nicht los.',
       visions: ['… ein Pfad durch die Dünen, schmal wie ein Faden …', '… der Sturm im Süden, und darunter Hunderte Würmer …', '… Merrow im Regen …', '… Neyra, lachend im Sand …', '… ein roter Himmel …'],
       failR: ['Du bist aus der Quelle gestiegen.', 'Bleib drin – halte die Leertaste.'], failP: ['Die Kälte war stärker.', 'Atme im Takt des Rings (E).'],
       out: ['Die Wege der Würmer', 'Du tauchst auf, zitternd. Aber du weißt jetzt, wohin die großen Würmer ziehen – und wie man sie in den Süden führt.'] },
-    { t: 'Sturmritt', kind: 'ride', trk: 'Beginnings Are Such Delicate Times', hud: 'IN DEN STURM', ram: 5, time: 'storm', time2: 150,
+    { t: 'Sturmritt', kind: 'ride', hud: 'IN DEN STURM', ram: 5, time: 'storm', time2: 150,
       txt: 'Die Dörfer des Südens reiten mit dir. Unter dem Sturm ziehen Hunderte Würmer gegen die Minen der Dravos. Die Fördertürme stehen im Weg.',
-      hint: 'Du reitest schon. A/D oder Joystick lenken, Shift treibt an. Ramm 5 Fördertürme, dann reite auf das goldene Licht zu.',
       out: ['Die Minen fallen', 'Die Würmer brechen durch die Mauern. Syl Dravos ist in Sarrak eingeschlossen.'] },
-    { t: 'Das Duell im Glutsaal', kind: 'duel', trk: 'Beginnings Are Such Delicate Times', env: 'hall', envOpt: { style: 'emperor' }, who: 'paulE', hud: 'SARRAK · DER GLUTSAAL', center: [0, -110], R: 11, crowd: 14, crowdM: 'sardaukar',
-      txt: 'Syl Dravos fordert dich zum Zweikampf, damit kein weiteres Blut fließt. Wer verliert, gibt Khara auf. Keine Schirme.',
-      hint: 'Syl ist schnell und täuscht an (Finten). Warte auf den roten Ring, pariere, dann die langsame Klinge.', obj: 'Besiege Syl Dravos.',
-      foes: [{ name: 'Syl Dravos', m: 'feyd', hp: 140, spd: 4.6, dmg: 1.3, slowP: 0.5, feint: 0.35, wait: 0.9 }],
+    { t: 'Das Duell im Glutsaal', kind: 'duel', env: 'hall', envOpt: { style: 'emperor' }, who: 'kaelE', hud: 'SARRAK · DER GLUTSAAL', center: [0, -110], R: 11, crowd: 14, crowdM: 'trooper',
+      txt: 'Syl Dravos fordert dich zum Zweikampf, damit kein weiteres Blut fließt. Wer verliert, gibt Khara auf. Keine Schirme.', obj: 'Besiege Syl Dravos',
+      foes: [{ name: 'Syl Dravos', m: 'syl', hp: 140, spd: 4.6, dmg: 1.3, slowP: 0.5, feint: 0.35, wait: 0.9 }],
       out: ['Khara ist frei', 'Syl lässt die Klinge fallen und zieht mit ihren Truppen ab. Die Dörfer feiern dich. Neyra bleibt still im Hintergrund – sie fragt sich, was du jetzt wirst.'] }
   ] },
-  { k: 'KAPITEL III', title: 'Die Krone aus Glas', col: '#e5c26b', drone: 41, isNew: true, scenes: [
-    { t: 'Zehn Jahre später', kind: 'talk', trk: 'They Hate Muad’Dib Down There', env: 'hall', envOpt: { style: 'gold' }, who: 'paulE', hud: 'SARRAK · DIE GLASKRONE', start: [0, 2],
+  { k: 'KAPITEL III', title: 'Die Krone aus Glas', col: '#e5c26b', art: 'linear-gradient(160deg,#9b7a34 0%,#4a3714 55%,#140e06 100%)', drone: 41, scenes: [
+    { t: 'Zehn Jahre später', kind: 'talk', env: 'hall', envOpt: { style: 'gold' }, who: 'kaelE', hud: 'SARRAK · DIE GLASKRONE', start: [0, 2],
       txt: 'Zehn Jahre. Du regierst Khara von Sarrak aus. Die Dörfer sind reich geworden – und manche Reiter wollen mehr: andere Welten, andere Minen.',
-      hint: 'Sprich mit Tarja, Hauptfrau Mira, Ilsa und Neyra. Dann geh zum Thron.',
-      npcs: [{ name: 'Tarja', m: 'stilgar', x: -20, z: -40, lines: ['Die jungen Reiter wollen Krieg. Sie sagen, du seist zu weich geworden.', 'Ich sage: Du bist der Einzige, der sie noch halten kann.'] },
-        { name: 'Hauptfrau Mira', m: 'duncan', x: 20, z: -80, lines: ['In der Stadt sind neue Gesichter. Händler, die nichts verkaufen.', 'Ich traue keinem davon.'] },
-        { name: 'Ilsa', m: 'jessica', x: -20, z: -130, lines: ['Eine Krone macht einsam, Kael. Ich habe es bei deinem Vater gesehen.', 'Vergiss nicht, wer du im Fels warst.'] },
-        { name: 'Neyra', m: 'chaniB', x: 20, z: -180, lines: ['Ich vermisse die Wüste. Den Wind. Die Stille.', 'Manchmal glaube ich, du vermisst sie auch.'] }],
-      goal: { x: 0, z: -222, r: 8, label: 'Geh zum Thron.' }, out: ['Eine Warnung', 'Auf dem Thron liegt ein Glimmersplitter mit einer eingeritzten Botschaft: „Die Krone zerbricht vor dem Neumond.“'] },
-    { t: 'Die Verschwörung', kind: 'stealth', trk: 'The Worm Catcher', style: 'gold', who: 'chani', hud: 'SARRAK · DIE GOLDENEN HALLEN', items: [[-40, -62], [42, -118], [-20, -166]], itemN: 'Beweise', objItems: 'Finde die Beweise. Bleib aus den Lichtkegeln.',
+      npcs: [{ name: 'Tarja', m: 'tarja', x: -20, z: -40, lines: ['Die jungen Reiter wollen Krieg. Sie sagen, du seist zu weich geworden.', 'Ich sage: Du bist der Einzige, der sie noch halten kann.'] },
+        { name: 'Hauptfrau Mira', m: 'mira', x: 20, z: -80, lines: ['In der Stadt sind neue Gesichter. Händler, die nichts verkaufen.', 'Ich traue keinem davon.'] },
+        { name: 'Ilsa', m: 'ilsa', x: -20, z: -130, lines: ['Eine Krone macht einsam, Kael. Ich habe es bei deinem Vater gesehen.', 'Vergiss nicht, wer du im Fels warst.'] },
+        { name: 'Neyra', m: 'neyraB', x: 20, z: -180, lines: ['Ich vermisse die Wüste. Den Wind. Die Stille.', 'Manchmal glaube ich, du vermisst sie auch.'] }],
+      goal: { x: 0, z: -222, r: 8, label: 'Geh zum Thron' }, out: ['Eine Warnung', 'Auf dem Thron liegt ein Glimmersplitter mit einer eingeritzten Botschaft: „Die Krone zerbricht vor dem Neumond.“'] },
+    { t: 'Die Verschwörung', kind: 'stealth', style: 'gold', who: 'neyra', hud: 'SARRAK · DIE GOLDENEN HALLEN', items: [[-40, -62], [42, -118], [-20, -166]], itemN: 'Beweise', objItems: 'Finde die Beweise',
       txt: 'Du bist Neyra. Die Händler ohne Ware treffen sich nachts in den Hallen. Die Wachen tragen Gold – aber nicht alle dienen Kael.',
-      hint: 'Finde drei Beweise (leuchtende Rollen) und bring sie zum Thron. C oder „Schleichen“ = langsamer, schwerer zu entdecken. Säulen verdecken dich.',
       guards: [[[-40, -32], [40, -32]], [[-20, -56], [-20, -128]], [[20, -80], [20, -152], [40, -152], [40, -80]], [[0, -104], [0, -176]], [[-40, -176], [20, -176]], [[-20, -204], [20, -204]]],
-      npcs: [{ m: 'paulE', x: 0, z: -229.5, r: 0 }], goal: { x: 0, z: -222, r: 9, label: 'Bring die Beweise zum Thron.' }, out: ['Dravos-Siegel', 'Die Rollen tragen das Siegel der Dravos. Syl hat nie aufgegeben. Und sie hat jemanden mitgebracht, den Kael kennt.'] },
-    { t: 'Der Gebundene', kind: 'duel', trk: 'They Hate Muad’Dib Down There', env: 'hall', envOpt: { style: 'gold' }, who: 'paulE', hud: 'SARRAK · DER GEBUNDENE', center: [0, -60], R: 10, parry: 6,
-      txt: 'Brannoc. Dein alter Waffenmeister, seit Jahren verschollen. Die Dravos haben seinen Willen mit einem Glimmerband gebunden. Jetzt greift er dich an.',
-      hint: 'Verletze ihn nicht! Pariere sechs Angriffe (E, wenn der Ring leuchtet). Mit jeder Parade bricht das Band ein Stück mehr.', obj: 'Pariere sechsmal – bis das Band bricht.',
-      foes: [{ name: 'Brannoc', m: 'ghola', hp: 999, spd: 4.2, dmg: 1, slowP: 0.5, feint: 0.2, wait: 1 }],
+      npcs: [{ m: 'kaelE', x: 0, z: -229.5, r: 0 }], goal: { x: 0, z: -222, r: 9, label: 'Bring die Beweise zum Thron' }, out: ['Dravos-Siegel', 'Die Rollen tragen das Siegel der Dravos. Syl hat nie aufgegeben. Und sie hat jemanden mitgebracht, den Kael kennt.'] },
+    { t: 'Der Gebundene', kind: 'duel', env: 'hall', envOpt: { style: 'gold' }, who: 'kaelE', hud: 'SARRAK · DER GEBUNDENE', center: [0, -60], R: 10, parry: 6,
+      txt: 'Brannoc. Dein alter Waffenmeister, seit Jahren verschollen. Die Dravos haben seinen Willen mit einem Glimmerband gebunden. Jetzt greift er dich an.', obj: 'Pariere sechsmal, ohne zu treffen',
+      foes: [{ name: 'Brannoc', m: 'bound', hp: 999, spd: 4.2, dmg: 1, slowP: 0.5, feint: 0.2, wait: 1 }],
       loseH: 'Das Band hält.', loseP: 'Pariere genau, wenn sein Ring aufleuchtet – rot ist langsam, orange schnell.', out: ['Brannoc', 'Das Band an seiner Schläfe zerspringt. Er blinzelt. „Geduld schlägt Kraft“, murmelt er. „Hab ich dir das beigebracht?“'] },
-    { t: 'Die Glutbombe', kind: 'escape', trk: 'The Worm Catcher', who: 'paulE', hud: 'SARRAK · DIE UNTERSTADT', time: 42,
+    { t: 'Die Glutbombe', kind: 'escape', who: 'kaelE', hud: 'SARRAK · DIE UNTERSTADT', time: 42,
       txt: 'Als letzten Schlag zünden die Verschwörer eine Glutbombe über der Unterstadt. Grelles Licht, einstürzende Mauern. Bring dich und die Leute in Sicherheit.',
-      hint: 'Lauf die Straße hinunter zum Schutzraum (Shift = rennen). Rote Ringe am Boden: Dort schlagen gleich Trümmer ein.',
       out: ['Staub', 'Die Unterstadt liegt in einer dichten Wolke aus Glutstaub. Man sieht keine Armlänge weit.'] },
-    { t: 'Im Staubnebel', kind: 'talk', trk: 'Desert Chant', env: 'hall', envOpt: { style: 'blind' }, who: 'paulE', hud: 'SARRAK · IM STAUBNEBEL', start: [0, 2], slow: true,
+    { t: 'Im Staubnebel', kind: 'talk', env: 'hall', envOpt: { style: 'blind' }, who: 'kaelE', hud: 'SARRAK · IM STAUBNEBEL', start: [0, 2], slow: true,
       txt: 'Staub überall. Du siehst nur Umrisse – so wie es dir das Sandvolk beigebracht hat: auf Wind und Echo hören. Neyra ruft am Ende der Halle.',
-      hint: 'Folge den blauen Umrissen. Geh langsam. Finde Neyra.',
-      npcs: [{ name: 'Neyra', m: 'chaniB', x: 0, z: -200, lines: ['Du hast mich gefunden. Ohne zu sehen.', 'Vielleicht bist du doch noch einer von uns.'] }],
+      npcs: [{ name: 'Neyra', m: 'neyraB', x: 0, z: -200, lines: ['Du hast mich gefunden. Ohne zu sehen.', 'Vielleicht bist du doch noch einer von uns.'] }],
       trig: [{ x: 0, z: -40, text: 'Der Wind kommt von links. Dort ist die Wand.' }, { x: 0, z: -100, text: 'Das Echo bricht an den Säulen.' }, { x: 0, z: -160, text: 'Eine Stimme vor dir, ganz nah …' }],
-      goal: { x: 0, z: -220, r: 6, label: 'Geh weiter, bis zum Tor.', col: '#4aa8ff' }, out: ['Ein Entschluss', 'Als der Staub sich legt, weißt du, was zu tun ist. Die Krone gehört nicht in eine Hand.'] },
-    { t: 'In die Wüste', kind: 'talk', trk: 'Desert Chant', env: 'desert', envOpt: { time: 'dusk' }, who: 'paulF', hud: 'KHARA · DER LETZTE WEG', start: [0, 0],
+      goal: { x: 0, z: -220, r: 6, label: 'Geh bis zum Tor', col: '#4aa8ff' }, out: ['Ein Entschluss', 'Als der Staub sich legt, weißt du, was zu tun ist. Die Krone gehört nicht in eine Hand.'] },
+    { t: 'In die Wüste', kind: 'talk', env: 'desert', envOpt: { time: 'dusk' }, who: 'kaelF', hud: 'KHARA · DER LETZTE WEG', start: [0, 0],
       txt: 'Du legst die Glaskrone auf den Ratstisch der Dörfer und gehst. Hinaus in die Dünen, wie damals – diesmal nicht auf der Flucht.',
-      hint: 'Geh in die Wüste, dem Licht am Horizont entgegen. Neyra wartet dort.',
-      npcs: [{ name: 'Neyra', m: 'chaniB', x: 0, z: -170, req: false, lines: ['Ich dachte schon, du kommst nie.', 'Komm. Der Wind dreht.'] }], trig: [{ x: 0, z: -40, r: 14, text: 'Hinter dir die Stadt, die deinen Namen ruft.' }, { x: 0, z: -90, r: 14, text: 'Vor dir nur Sand – und zum ersten Mal Stille.' }, { x: 0, z: -140, r: 14, text: 'Khara braucht keinen König. Es braucht Regen.' }],
-      goal: { x: 0, z: -180, r: 10, label: 'Geh dem Licht entgegen.' }, out: ['Ende', 'Zwei Gestalten auf dem Kamm einer Düne. Hinter ihnen zieht ein Wurm vorbei, langsam, ohne Eile. Die Chronik von Khara endet hier – vorerst.'] }
+      npcs: [{ name: 'Neyra', m: 'neyraB', x: 0, z: -170, req: false, lines: ['Ich dachte schon, du kommst nie.', 'Komm. Der Wind dreht.'] }], trig: [{ x: 0, z: -40, r: 14, text: 'Hinter dir die Stadt, die deinen Namen ruft.' }, { x: 0, z: -90, r: 14, text: 'Vor dir nur Sand – und zum ersten Mal Stille.' }, { x: 0, z: -140, r: 14, text: 'Khara braucht keinen König. Es braucht Regen.' }],
+      goal: { x: 0, z: -180, r: 10, label: 'Geh dem Licht entgegen' }, out: ['Ende', 'Zwei Gestalten auf dem Kamm einer Düne. Hinter ihnen zieht ein Wurm vorbei, langsam, ohne Eile. Die Chronik von Khara endet hier – vorerst.'] }
   ] }
 ];
-const ALB = [['Dune (2021) · Hans Zimmer', ['Dream of Arrakis', 'Herald of the Change', 'Gom Jabbar', 'Leaving Caladan', 'Ripples in the Sand', 'Night on Arrakis', 'Holy War', 'Stillsuits', 'My Road Leads into the Desert']],
-  ['Dune: Part Two (2024) · Hans Zimmer', ['The Sietch', 'Spice', 'A Time of Quiet Between the Storms', 'Eclipse', 'Water of Life', 'Beginnings Are Such Delicate Times']],
-  ['Dune: Part Three (2026) · Hans Zimmer', ['They Hate Muad’Dib Down There', 'The Worm Catcher', 'Desert Chant']]];
-
-/* ================= music ================= */
+/* ================= Musik ================= */
+const SLOTS = [['menu', 'Hauptmenü'], ['c0', 'Kapitel I'], ['c1', 'Kapitel II'], ['c2', 'Kapitel III'], ['fight', 'Kämpfe'], ['action', 'Verfolgung und Ritt']];
+const slotOf = (cfg, ci) => (cfg.kind === 'duel' ? 'fight' : ['ride', 'flight', 'escape', 'chase', 'rescue'].includes(cfg.kind) ? 'action' : 'c' + ci);
 const MUS = { db: null, cur: null, el: null, drone: null, has: {},
-  open() { return new Promise((res) => { try { const r = indexedDB.open('dune-music', 1); r.onupgradeneeded = () => r.result.createObjectStore('t'); r.onsuccess = () => { this.db = r.result; const rq = this.db.transaction('t').objectStore('t').getAllKeys(); rq.onsuccess = () => { rq.result.forEach((k) => (this.has[k] = 1)); res(); }; rq.onerror = () => res(); }; r.onerror = () => res(); } catch (e) { res(); } }); },
-  put(k, blob) { return new Promise((res) => { if (!this.db) return res(false); try { const tx = this.db.transaction('t', 'readwrite'); tx.objectStore('t').put(blob, k); tx.oncomplete = () => { this.has[k] = 1; res(true); }; tx.onerror = () => res(false); } catch (e) { res(false); } }); },
-  del(k) { if (!this.db) return; const tx = this.db.transaction('t', 'readwrite'); tx.objectStore('t').delete(k); delete this.has[k]; },
-  get(k) { return new Promise((res) => { if (!this.db) return res(null); const rq = this.db.transaction('t').objectStore('t').get(k); rq.onsuccess = () => res(rq.result || null); rq.onerror = () => res(null); }); },
+  names() { try { return JSON.parse(localStorage.getItem('khara-music') || '{}'); } catch (e) { return {}; } },
+  open() { this.has = this.names(); return new Promise((res) => { try { const r = indexedDB.open('khara-music', 1); r.onupgradeneeded = () => r.result.createObjectStore('t'); r.onsuccess = () => { this.db = r.result; res(); }; r.onerror = () => res(); } catch (e) { res(); } }); },
+  put(k, file) { return new Promise((res) => { if (!this.db) return res(false); try { const tx = this.db.transaction('t', 'readwrite'); tx.objectStore('t').put(file, k); tx.oncomplete = () => { this.has[k] = file.name || 'Datei'; try { localStorage.setItem('khara-music', JSON.stringify(this.has)); } catch (e) {} res(true); }; tx.onerror = () => res(false); } catch (e) { res(false); } }); },
+  del(k) { if (this.db) try { this.db.transaction('t', 'readwrite').objectStore('t').delete(k); } catch (e) {} delete this.has[k]; try { localStorage.setItem('khara-music', JSON.stringify(this.has)); } catch (e) {} if (this.cur === k) { this.cur = null; } },
+  get(k) { return new Promise((res) => { if (!this.db) return res(null); try { const rq = this.db.transaction('t').objectStore('t').get(k); rq.onsuccess = () => res(rq.result || null); rq.onerror = () => res(null); } catch (e) { res(null); } }); },
   async play(k, base) { if (this.cur === k) return; this.cur = k; this.stopEl(); const b = this.has[k] ? await this.get(k) : null; if (this.cur !== k) return; if (b) { this.droneOff(); const el = new Audio(URL.createObjectURL(b)); el.loop = true; el.volume = 0; el.muted = !soundOn; el.play().catch(() => {}); this.el = el; const f = setInterval(() => { if (this.el !== el) return clearInterval(f); el.volume = Math.min(0.75, el.volume + 0.05); if (el.volume >= 0.75) clearInterval(f); }, 80); } else this.droneOn(base); },
   stopEl() { if (!this.el) return; const el = this.el; this.el = null; const f = setInterval(() => { const v = el.volume - 0.06; if (v <= 0) { el.pause(); URL.revokeObjectURL(el.src); clearInterval(f); } else el.volume = v; }, 60); },
   droneOn(base) { if (!AC) return; this.droneOff(); const g = AC.createGain(); g.gain.value = 0; g.connect(AC.destination); const os = [base, base * 1.5, base * 2.01, base * 3.02].map((f, i) => { const o = AC.createOscillator(); o.type = i ? 'triangle' : 'sine'; o.frequency.value = f; const og = AC.createGain(); og.gain.value = [0.5, 0.1, 0.07, 0.03][i]; o.connect(og).connect(g); o.start(); return o; }); g.gain.linearRampToValueAtTime(soundOn ? 0.1 : 0, AC.currentTime + 2.5); this.drone = { g, os }; },
   droneOff() { if (!this.drone || !AC) return; const d = this.drone; this.drone = null; d.g.gain.cancelScheduledValues(AC.currentTime); d.g.gain.linearRampToValueAtTime(0, AC.currentTime + 1); setTimeout(() => d.os.forEach((o) => o.stop()), 1300); },
-  mute(on) { if (this.el) this.el.muted = !on; if (this.drone && AC) d0(this.drone.g, on ? 0.1 : 0); }
+  mute(on) { if (this.el) this.el.muted = !on; if (this.drone && AC) { this.drone.g.gain.cancelScheduledValues(AC.currentTime); this.drone.g.gain.value = on ? 0.1 : 0; } }
 };
-function d0(g, v) { g.gain.cancelScheduledValues(AC.currentTime); g.gain.value = v; }
+const ico = (id, cls) => `<svg class="i${cls ? ' ' + cls : ''}"><use href="#${id}"/></svg>`;
 function renderMusic() {
-  $('#mlist').innerHTML = ALB.map(([a, ts], ai) => `<div class="alb">${a.toUpperCase()}</div>` + ts.map((t, ti) => { const used = CH.flatMap((c) => c.scenes).filter((s) => s.trk === t).map((s) => s.t); if (t === TRK.m) used.unshift('Hauptmenü'); return `<div class="trk"><b>${t}<br><small>${used.join(' · ')}</small></b>${MUS.has[t] ? '<small style="color:var(--sand)">geladen ✓</small>' : ''}<label class="btn">${MUS.has[t] ? 'Ändern' : 'Datei'}<input type="file" accept="audio/*" hidden data-a="${ai}" data-t="${ti}"></label></div>`; }).join('')).join('');
-  document.querySelectorAll('#mlist input').forEach((inpEl) => inpEl.addEventListener('change', async () => { const f = inpEl.files[0]; if (!f) return; const t = ALB[+inpEl.dataset.a][1][+inpEl.dataset.t]; const ok = await MUS.put(t, f); if (!ok) toastMenu('Speichern nicht möglich – dieser Browser erlaubt keinen Speicher.'); renderMusic(); }));
+  $('#mlist').innerHTML = SLOTS.map(([k, n]) => `<div class="slot"><div class="st"><b>${n}</b><small>${MUS.has[k] ? MUS.has[k] : 'Klang der Wüste'}</small></div><label>${MUS.has[k] ? 'Ändern' : 'Wählen'}<input type="file" accept="audio/*" hidden data-k="${k}"></label>${MUS.has[k] ? `<button class="x" data-x="${k}" aria-label="Entfernen">${ico('i-x')}</button>` : ''}</div>`).join('');
+  document.querySelectorAll('#mlist input').forEach((el) => el.addEventListener('change', async () => { const f = el.files[0]; if (!f) return; await MUS.put(el.dataset.k, f); if (G.mode === 'menu' && el.dataset.k === 'menu') { MUS.cur = null; MUS.play('menu', 55); } renderMusic(); }));
+  document.querySelectorAll('#mlist [data-x]').forEach((el) => el.addEventListener('click', () => { MUS.del(el.dataset.x); if (G.mode === 'menu') { MUS.cur = null; MUS.play('menu', 55); } renderMusic(); }));
 }
-function toastMenu(s) { const e = $('#toast'); $('#hud').classList.add('on'); toast(s, 3); setTimeout(() => { if (G.mode !== 'play') $('#hud').classList.remove('on'); }, 3200); }
-$('#bMusic').onclick = () => { audioInit(); renderMusic(); $('#music').classList.add('on'); };
-$('#mClose').onclick = () => $('#music').classList.remove('on');
+const page = (id, on) => $(id).classList.toggle('on', on);
+$('#bMusic').onclick = () => { audioInit(); renderMusic(); page('#music', true); };
+$('#mClose').onclick = () => page('#music', false);
 
-/* ================= dialog ================= */
+/* ================= Dialog ================= */
 const DLG = { open: false, lines: null, i: 0, done: null,
-  show(name, lines, done) { this.open = true; this.lines = lines; this.i = 0; this.done = done; $('#dlgN').textContent = name.toUpperCase(); this.render(); },
+  show(name, lines, done) { this.open = true; this.lines = lines; this.i = 0; this.done = done; $('#dlgN').textContent = name; this.render(); },
   render() { $('#dlg').style.display = 'block'; $('#dlgT').textContent = this.lines[this.i]; },
   next() { this.i++; if (this.i >= this.lines.length) { this.close(); const d = this.done; this.done = null; d && d(); } else this.render(); },
   close() { this.open = false; $('#dlg').style.display = 'none'; } };
 $('#dlg').addEventListener('click', () => DLG.open && DLG.next());
-function setButtons(o) { const m = { act: '#tAct', jump: '#tJump', run: '#tRun', sneak: '#tSneak' }; for (const k in m) { const b = $(m[k]); if (o[k]) { b.style.visibility = 'visible'; b.innerHTML = o[k]; } else b.style.visibility = 'hidden'; } }
+function setButtons(o) { const m = { act: '#tAct', jump: '#tJump', run: '#tRun', sneak: '#tSneak' }; for (const k in m) { const b = $(m[k]); if (o[k]) { b.style.visibility = 'visible'; b.textContent = o[k]; } else b.style.visibility = 'hidden'; } }
 
-/* ================= menu attract scene ================= */
+/* ================= Steuerungshinweise ================= */
+const KLBL = { talk: 'Erkunden', duel: 'Kampf', hold: 'Probe', desert: 'Wüste', ride: 'Ritt', stealth: 'Schleichen', flight: 'Flug', rescue: 'Rettung', escape: 'Flucht', chase: 'Verfolgung' };
+const CTRL = {
+  talk: [['WASD', 'Laufen'], ['E', 'Sprechen', 'Sprechen']],
+  duel: [['Leertaste', 'Schlagen', 'Schlag'], ['Halten', 'Schwerer Schlag'], ['E', 'Parieren', 'Parade']],
+  hold: [['Leertaste', 'Festhalten', 'Halten'], ['E', 'Im Takt atmen', 'Atmen']],
+  desert: [['Shift', 'Rennen', 'Rennen'], ['E', 'Klopfer setzen', 'Klopfer']],
+  ride: [['E', 'Klopfer', 'Klopfer'], ['Leertaste', 'Haken', 'Haken'], ['A D', 'Lenken']],
+  stealth: [['C', 'Schleichen', 'Ducken'], ['Shift', 'Rennen', 'Rennen']],
+  flight: [['WASD', 'Steuern'], ['Shift', 'Schub', 'Schub']],
+  rescue: [['E', 'Rufen', 'Rufen'], ['Shift', 'Rennen', 'Rennen']],
+  escape: [['Shift', 'Rennen', 'Rennen'], ['Leertaste', 'Springen', 'Sprung']],
+  chase: [['Shift', 'Sprinten', 'Sprint'], ['Leertaste', 'Springen', 'Sprung']]
+};
+const chips = (kind) => (CTRL[kind] || []).map(([k, l]) => touchUI ? `<span class="chip t">${k === 'Halten' ? 'Halten: ' + l : k === 'WASD' || k === 'A D' ? 'Joystick: ' + l : l}</span>` : `<span class="chip"><kbd>${k}</kbd>${l}</span>`).join('');
+
+/* ================= Menü-Szene ================= */
 const MENU = {
   build(sc) { rnd = 3; this.L = desertLights(sc, '#ffdcae', '#8a5a33', '#ffd7a1', 1.2, '#cf9258', 60, 520); this.T = makeTerrain(sc, '#a8743f', '#f0c88e'); this.T.update(0, 0); this.W = makeWorm(sc, 30); this.W.mode = 'surface'; this.W.reset(-30, 20, 2.2); this.W.speed = 9; this.dust = makeDust(sc, '#f3d2a2', 600, 140); this.t = 0; this.L.follow(new THREE.Vector3(0, 0, 0)); },
   update(dt) { this.t += dt; const W = this.W; W.steer(Math.cos(this.t * 0.2) * 32, Math.sin(this.t * 0.2) * 32, 0.6, dt); W.step(dt, dune); this.fly = Math.min(1, (this.fly ?? 1) + dt / 4.5); const e = 1 - Math.pow(1 - this.fly, 3); const a = this.t * 0.04, r = 42 + (1 - e) * 90, tx = W.pos.x + Math.sin(a) * r, tz = W.pos.z + Math.cos(a) * r; cam.position.lerp(new THREE.Vector3(tx, dune(tx, tz) + 12 + (1 - e) * 70, tz), Math.min(1, dt * (this.fly < 1 ? 3 : 0.8))); cam.lookAt(W.pos.x, W.segs[0].position.y + (cam.aspect < 1 ? -4 : 2), W.pos.z); this.dust.update(dt, cam.position, 3); setRumble(0.12); }
 };
 
-/* ================= game flow ================= */
-const G = { mode: 'load', S: null, ch: 0, sc: 0, done: {}, last: null, view: 'ch' };
-try { const s = JSON.parse(localStorage.getItem('dune-v2') || '{}'); G.done = s.done || {}; G.last = s.last || null; } catch (e) {}
-const save = () => { try { localStorage.setItem('dune-v2', JSON.stringify({ done: G.done, last: G.last })); } catch (e) {} };
+/* ================= Ablauf ================= */
+const ROMAN = ['I', 'II', 'III'];
+const ORDER = CH.flatMap((c, ci) => c.scenes.map((s, sj) => [ci, sj]));
+const gi = (ci, sj) => ORDER.findIndex((o) => o[0] === ci && o[1] === sj);
+const G = { mode: 'load', S: null, ch: 0, sc: 0, done: {}, last: null, view: 0, timer: 0 };
+try { const s = JSON.parse(localStorage.getItem('khara-save') || localStorage.getItem('dune-v2') || '{}'); G.done = s.done || {}; G.last = s.last || null; } catch (e) {}
+const save = () => { try { localStorage.setItem('khara-save', JSON.stringify({ done: G.done, last: G.last })); } catch (e) {} };
+const reach = () => { let m = 0; ORDER.forEach((o, i) => { if (G.done[o[0] + '-' + o[1]]) m = Math.max(m, i + 1); }); return Math.min(m, ORDER.length - 1); };
+const open_ = (ci, sj) => gi(ci, sj) <= reach();
+const nextUp = () => (G.last && open_(G.last[0], G.last[1]) ? G.last : ORDER[reach()]);
+
 function load(def) { DLG.close(); $('#ring').style.display = 'none'; disposeScene(scene); scene = new THREE.Scene(); cam.position.set(0, 10, 20); def.build(scene, def.c); G.S = def; hookUI(false); }
-function show(id) { ['#menu', '#story', '#end', '#pause'].forEach((s) => $(s).classList.toggle('on', s === id)); const playing = id === null; $('#hud').classList.toggle('on', playing); $('#touch').classList.toggle('on', playing && touchUI); $('#topb').classList.toggle('on', playing); if (!playing) { DLG.close(); } }
-function menu() { if (G.mode !== 'load' && G.mode !== 'menu') return veil(menu0); menu0(); }
-function menu0() { G.mode = 'menu'; G.view = 'ch'; load(MENU); const w = MENU.W.pos; cam.position.set(w.x, 30, w.z + 42); MENU.fly = 0; show('#menu'); renderMenu(); setRumble(0); MUS.play(TRK.m, 55); }
-function renderMenu() {
-  const nx = G.last || [0, 0], c0 = CH[nx[0]], played = Object.keys(G.done).length;
-  $('#bPlay span').textContent = played || G.last ? 'Weiterspielen' : 'Spielen';
-  $('#playSub').textContent = c0.k + ' · ' + c0.scenes[nx[1]].t;
-  $('#bPlay').onclick = () => { audioInit(); start(nx[0], nx[1]); };
-  if (G.view === 'ch') {
-    $('#shT').textContent = 'KAPITEL';
-    $('#chs').innerHTML = CH.map((c, i) => { const n = c.scenes.filter((s, j) => G.done[i + '-' + j]).length; return `<button class="ch" data-i="${i}" style="color:${c.col}"><span class="n">${i + 1}</span><span style="color:var(--ink)"><b>${c.k} · ${c.title}</b><small>${c.scenes.length} Szenen · ${n} gespielt</small></span>${c.isNew ? '<span class="done">NEU</span>' : ''}</button>`; }).join('');
-    document.querySelectorAll('#chs .ch').forEach((b) => b.addEventListener('click', () => { audioInit(); G.view = +b.dataset.i; renderMenu(); }));
-  } else {
-    const ci = G.view, c = CH[ci];
-    $('#shT').textContent = c.k + ' · ' + c.title.toUpperCase();
-    $('#chs').innerHTML = `<button class="sc" id="bBack"><i>←</i><span>Alle Kapitel</span></button>` + c.scenes.map((s, j) => `<button class="sc" data-j="${j}"><i>${j + 1}</i><span>${s.t}</span>${G.done[ci + '-' + j] ? '<em>✓</em>' : ''}</button>`).join('');
-    $('#bBack').onclick = () => { G.view = 'ch'; renderMenu(); };
-    document.querySelectorAll('#chs .sc[data-j]').forEach((b) => b.addEventListener('click', () => { audioInit(); sheet(false); start(ci, +b.dataset.j); }));
-  }
-}
-function sheet(on) { $('#sheet').classList.toggle('on', on); if (on) { G.view = 'ch'; renderMenu(); } }
-$('#bChap').onclick = () => { audioInit(); sheet(true); };
-$('#bSheetX').onclick = () => sheet(false);
-$('#sheet').addEventListener('click', (e) => { if (e.target.id === 'sheet') sheet(false); });
+const OVS = ['#menu', '#card', '#res', '#pause', '#cs'];
+function show(id) { OVS.forEach((s) => $(s).classList.toggle('on', s === id)); const playing = id === null; $('#hud').classList.toggle('on', playing); $('#touch').classList.toggle('on', playing && touchUI); $('#topb').classList.toggle('on', playing); if (!playing) DLG.close(); }
 function veil(fn) { const v = $('#veil'); v.classList.add('on'); setTimeout(() => { fn(); requestAnimationFrame(() => requestAnimationFrame(() => v.classList.remove('on'))); }, 400); }
-function start(ci, sj) { sheet(false); veil(() => start0(ci, sj)); }
+
+function menu() { clearTimeout(G.timer); if (G.mode !== 'load' && G.mode !== 'menu') return veil(menu0); menu0(); }
+function menu0() { G.mode = 'menu'; load(MENU); const w = MENU.W.pos; cam.position.set(w.x, 30, w.z + 42); MENU.fly = 0; show('#menu'); renderMenu(); setRumble(0); MUS.play('menu', 55); }
+function renderMenu() {
+  const nx = nextUp(), any = Object.keys(G.done).length > 0;
+  $('#bPlay span').textContent = any ? 'Weiterspielen' : 'Spielen';
+  $('#playSub').textContent = 'Kapitel ' + ROMAN[nx[0]] + ' · ' + CH[nx[0]].scenes[nx[1]].t;
+}
+$('#bPlay').onclick = () => { audioInit(); const nx = nextUp(); start(nx[0], nx[1]); };
+
+/* Kapitelseite */
+function renderChap() {
+  const r = reach();
+  $('#cc').innerHTML = CH.map((c, i) => { const n = c.scenes.filter((s, j) => G.done[i + '-' + j]).length; return `<button class="cd${i === G.view ? ' sel' : ''}" data-i="${i}" style="--art:${c.art}"><span class="rn">KAPITEL ${ROMAN[i]}</span><b>${c.title}</b><span class="pg"><i><u style="width:${n / c.scenes.length * 100}%"></u></i>${n} / ${c.scenes.length}</span></button>`; }).join('');
+  $('#dots').innerHTML = CH.map((c, i) => `<i class="${i === G.view ? 'on' : ''}"></i>`).join('');
+  const ci = G.view, c = CH[ci];
+  $('#scl').innerHTML = c.scenes.map((s, j) => { const k = gi(ci, j), done = G.done[ci + '-' + j], cur = k === r && !done, lock = k > r; return `<button class="si${done ? ' done' : ''}${cur ? ' cur' : ''}${lock ? ' lock' : ''}" data-j="${j}"${lock ? ' aria-disabled="true"' : ''}><span class="sn">${done ? ico('i-check') : j + 1}</span><span class="st"><b>${s.t}</b><small>${ico('k-' + s.kind)}${KLBL[s.kind]}</small></span><span class="ss">${lock ? ico('i-lock') : cur ? ico('i-play') : ''}</span></button>`; }).join('');
+  document.querySelectorAll('#cc .cd').forEach((b) => b.addEventListener('click', () => { G.view = +b.dataset.i; renderChap(); b.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); }));
+  document.querySelectorAll('#scl .si').forEach((b) => b.addEventListener('click', () => { if (b.classList.contains('lock')) return; page('#chap', false); start(ci, +b.dataset.j); }));
+}
+let ccT = 0;
+$('#cc').addEventListener('scroll', () => { clearTimeout(ccT); ccT = setTimeout(() => { const cc = $('#cc'), mid = cc.scrollLeft + cc.clientWidth / 2; let best = 0, bd = 1e9; [...cc.children].forEach((el, i) => { const d = Math.abs(el.offsetLeft + el.offsetWidth / 2 - mid); if (d < bd) { bd = d; best = i; } }); if (best !== G.view) { G.view = best; const sl = cc.scrollLeft; renderChap(); cc.scrollLeft = sl; } }, 90); });
+$('#bChap').onclick = () => { audioInit(); G.view = nextUp()[0]; renderChap(); page('#chap', true); requestAnimationFrame(() => { const el = $('#cc').children[G.view]; el && el.scrollIntoView({ inline: 'center', block: 'nearest' }); }); };
+$('#chBack').onclick = () => page('#chap', false);
+
+/* Szene starten */
+function start(ci, sj) { clearTimeout(G.timer); page('#chap', false); veil(() => start0(ci, sj)); }
 function start0(ci, sj) {
   G.ch = ci; G.sc = sj; G.last = [ci, sj]; save();
   const cfg = CH[ci].scenes[sj], S = Object.assign(Object.create(K[cfg.kind]), { c: cfg });
   rnd = 11 + ci * 31 + sj * 7;
   load(S); P.h && P.h.g && (P.h.g.visible = true);
-  G.mode = 'story';
-  $('#stK').textContent = CH[ci].k + ' · SZENE ' + (sj + 1) + ' / ' + CH[ci].scenes.length;
-  $('#stH').textContent = cfg.t;
-  $('#stP').innerHTML = `<p>${cfg.txt}</p><p class="hint">${cfg.hint}</p><p class="tr">♪ ${MUS.has[cfg.trk] ? cfg.trk : 'Musikplatz „' + cfg.trk + '“ – im Menü unter „Eigene Musik“ eine Datei wählen'}</p>`;
-  $('#stGo').textContent = 'Los'; show('#story');
-  $('#stGo').onclick = () => { audioInit(); G.mode = 'play'; show(null); setButtons(K[cfg.kind].btn); MUS.play(cfg.trk, CH[ci].drone); };
+  G.mode = 'story'; setRumble(0);
+  $('#tcK').textContent = 'Kapitel ' + ROMAN[ci];
+  $('#tcN').textContent = (sj + 1) + ' / ' + CH[ci].scenes.length;
+  $('#tcH').textContent = cfg.t; $('#tcP').textContent = cfg.txt; $('#tcC').innerHTML = chips(cfg.kind);
+  show('#card'); previewCam();
+  MUS.play(slotOf(cfg, ci), CH[ci].drone);
 }
-function endScreen(kicker, h, p, btns) { G.mode = 'end'; $('#enK').textContent = kicker; $('#enH').textContent = h; $('#enP').textContent = p; $('#enB').innerHTML = btns.map((b, i) => `<button class="btn ${i ? '' : 'p'}" data-i="${i}">${b[0]}</button>`).join(''); $('#enB').querySelectorAll('button').forEach((el) => el.addEventListener('click', btns[+el.dataset.i][1])); show('#end'); setRumble(0); hookUI(false); $('#ring').style.display = 'none'; }
-function lose(h, p) { if (G.mode !== 'play') return; endScreen('NICHT GESCHAFFT', h, p, [['Nochmal', () => start(G.ch, G.sc)], ['Hauptmenü', menu]]); }
+function previewCam() { if (!P.h || !P.h.g || G.S.c.kind === 'flight') return; const p = P.h.g.position; cam.position.set(p.x + Math.sin(P.face + 2.4) * 5.5, p.y + 2.4, p.z + Math.cos(P.face + 2.4) * 5.5); cam.lookAt(p.x, p.y + (cam.aspect < 1 ? 0.6 : 1.4), p.z); }
+$('#tcGo').onclick = () => { audioInit(); if (G.mode !== 'story') return; const cfg = CH[G.ch].scenes[G.sc]; G.mode = 'play'; show(null); setButtons(K[cfg.kind].btn); };
+$('#tcBack').onclick = () => menu();
+
+function result(k, h, p, btns, auto) {
+  G.mode = 'end'; setRumble(0); hookUI(false); $('#ring').style.display = 'none';
+  $('#rsK').innerHTML = k; $('#rsN').textContent = 'Kapitel ' + ROMAN[G.ch] + ' · ' + (G.sc + 1) + ' / ' + CH[G.ch].scenes.length;
+  $('#rsH').textContent = h; $('#rsP').textContent = p;
+  $('#rsB').innerHTML = btns.map((b, i) => `<button class="btn ${b[2] || ''}" data-i="${i}"${b[3] ? ` aria-label="${b[3]}"` : ''}>${b[0]}</button>`).join('');
+  $('#rsB').querySelectorAll('button').forEach((el) => el.addEventListener('click', () => { clearTimeout(G.timer); btns[+el.dataset.i][1](); }));
+  const a = $('#rsA'); a.style.display = auto ? 'block' : 'none'; a.classList.remove('run');
+  show('#res');
+  if (auto) { requestAnimationFrame(() => requestAnimationFrame(() => a.classList.add('run'))); G.timer = setTimeout(auto, 5000); }
+}
+function lose(h, p) { if (G.mode !== 'play') return; tone(110, 0.5, 0.2, 'sine', 70); result('<span class="ok" style="color:var(--red)">' + ico('i-x') + 'Nicht geschafft</span>', h, p, [[ico('i-home'), menu, 'sm', 'Menü'], [ico('i-redo') + 'Nochmal', () => start(G.ch, G.sc), 'p']]); }
 function nextOf(ci, sj) { if (sj + 1 < CH[ci].scenes.length) return [ci, sj + 1]; if (ci + 1 < CH.length) return [ci + 1, 0]; return null; }
+function goNext(nx) { if (!nx) return menu(); if (nx[0] !== G.ch) return chapterCard(nx); start(nx[0], nx[1]); }
+function chapterCard(nx) { clearTimeout(G.timer); veil(() => { G.mode = 'cs'; $('#csK').textContent = 'KAPITEL ' + ROMAN[nx[0]]; $('#csH').textContent = CH[nx[0]].title; show('#cs'); chime(392); G.timer = setTimeout(() => start(nx[0], nx[1]), 2900); }); }
 function win() {
   if (G.mode !== 'play') return; const c = CH[G.ch].scenes[G.sc]; G.done[G.ch + '-' + G.sc] = 1; const nx = nextOf(G.ch, G.sc); G.last = nx; save(); chime(520);
-  const chEnd = !nx || nx[0] !== G.ch;
-  endScreen(CH[G.ch].k + ' · ' + (chEnd ? 'KAPITEL ABGESCHLOSSEN' : 'SZENE ' + (G.sc + 1) + ' GESCHAFFT'), c.out[0], c.out[1], nx ? [[chEnd ? 'Nächstes Kapitel: ' + CH[nx[0]].k : 'Weiter', () => start(nx[0], nx[1])], ['Nochmal', () => start(G.ch, G.sc)], ['Hauptmenü', menu]] : [['Zurück zum Anfang', menu], ['Nochmal', () => start(G.ch, G.sc)]]);
+  result('<span class="ok">' + ico('i-check') + 'Geschafft</span>', c.out[0], c.out[1], nx ? [[ico('i-home'), menu, 'sm', 'Menü'], ['Weiter' + ico('i-next'), () => goNext(nx), 'p']] : [[ico('i-home') + 'Zum Hauptmenü', menu, 'p']], nx ? () => goNext(nx) : null);
 }
 function togglePause() { if (G.mode === 'play') { G.mode = 'pause'; show('#pause'); setRumble(0); } else if (G.mode === 'pause') { G.mode = 'play'; show(null); } }
 $('#pGo').onclick = togglePause; $('#pRe').onclick = () => start(G.ch, G.sc); $('#pMenu').onclick = menu; $('#bPause').onclick = togglePause;
-$('#bSound').onclick = () => { audioInit(); soundOn = !soundOn; $('#bSound').style.opacity = soundOn ? 1 : 0.4; MUS.mute(soundOn); };
-addEventListener('keydown', (e) => { if (e.key === 'Enter' && G.mode === 'story') $('#stGo').click(); });
+$('#bSound').onclick = () => { audioInit(); soundOn = !soundOn; $('#bSound use').setAttribute('href', soundOn ? '#i-vol' : '#i-mute'); MUS.mute(soundOn); };
+addEventListener('keydown', (e) => { if (e.key === 'Enter') { if (G.mode === 'story') $('#tcGo').click(); else if (G.mode === 'end') { const b = $('#rsB .p'); b && b.click(); } } });
 
 let last = performance.now();
 function frame(now) {
@@ -1158,22 +1354,21 @@ function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (G.mode === 'menu') MENU.update(dt);
   else if (G.mode === 'play' && G.S) { G.S.update(dt); if (G.mode === 'play' && G.S.hudData && now - hud.last > 90) { hud.last = now; setHUD(G.S.hudData); } }
+  else if (G.mode === 'story' && P.h && P.h.anim) { P.h.anim(0, dt); }
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('#toast').style.opacity = 0; }
   for (const k in hit) hit[k] = false;
   R.render(scene, cam);
 }
-window.__dune = { G, P, start, CH, camS, win };
+window.__khara = window.__dune = { G, P, start, CH, camS, win, MDL };
 (async function boot() {
-  const t0 = performance.now(), bar = $('#ldBar'), st = $('#ldSt'), wait = (ms) => new Promise((r) => setTimeout(r, ms)), tick = () => new Promise((r) => requestAnimationFrame(() => r()));
-  const step = async (p, txt) => { bar.style.width = p + '%'; st.textContent = txt; await tick(); await wait(60); };
-  await step(25, 'Sand wird geformt …');
-  await MUS.open();
-  await step(55, 'Der Wurm erwacht …');
+  const t0 = performance.now(), bar = $('#ldBar'), wait = (ms) => new Promise((r) => setTimeout(r, ms)), tick = () => new Promise((r) => requestAnimationFrame(() => r()));
+  bar.style.width = '35%'; await tick();
+  await Promise.all([MUS.open(), loadModels()]);
+  bar.style.width = '70%'; await tick();
   menu(); MENU.fly = 0;
-  await step(80, 'Licht über den Dünen …');
   R.compile(scene, cam); R.render(scene, cam);
-  await step(100, 'Bereit');
-  const rest = 2900 - (performance.now() - t0); if (rest > 0) await wait(rest);
+  bar.style.width = '100%';
+  const rest = 2700 - (performance.now() - t0); if (rest > 0) await wait(rest);
   MENU.fly = 0; const mn = $('#menu'); mn.classList.remove('on'); void mn.offsetWidth; mn.classList.add('on'); requestAnimationFrame(frame);
   $('#intro').classList.add('out'); setTimeout(() => $('#intro').remove(), 1300);
 })();

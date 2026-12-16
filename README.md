@@ -1,22 +1,21 @@
 # Khara – Chronik der Wüste
 
-Ein 3D-Wüstenabenteuer im Browser, gebaut für das Handy im Hochformat: drei Kapitel und 20 Szenen.
-Du kämpfst mit Schirm und langsamer Klinge, fliegst durch einen Sandsturm, rettest Arbeiter vor dem Sandwurm,
-reitest Würmer und schleichst durch Festungshallen.
+3D-Wüstenabenteuer für den Browser, gemacht fürs Handy im Hochformat. Drei Kapitel, zwanzig Szenen, die automatisch nacheinander laufen.
 
 **Spielen:** https://benlf15.github.io/Dune/
 
-Auf dem Handy: Seite öffnen → „Zum Home-Bildschirm“ (iOS: Teilen-Menü, Android: Browser-Menü).
-Dann startet das Spiel wie eine App im Vollbild, auch offline, sobald es einmal geladen wurde.
+Auf dem Handy über „Zum Home-Bildschirm“ (iOS) bzw. „App installieren“ (Android) hinzufügen. Danach läuft das Spiel im Vollbild und offline.
 
-## Steuerung
-- **Handy:** linker Daumen = Joystick, rechts wischen = Kamera, Tasten unten rechts für die Aktionen der Szene.
-- **Tastatur:** WASD laufen, Maus ziehen = Kamera, Leertaste, E, Shift, C (die Szene zeigt, wofür).
+## Inhalt
+- `index.html` – das Spiel
+- `models/` – Figuren mit Animationen und Felsen
+- `vendor/` – three.js r128 mit GLTFLoader und SkeletonUtils
+- `manifest.webmanifest`, `sw.js`, `icons/` – Web-App und Offline-Modus
+- `.github/workflows/pages.yml` – veröffentlicht jeden Push auf `main` über GitHub Pages
 
 ## Musik
-Im Menü unter „♪ Eigene Musik“ kannst du für jeden Musikplatz eine eigene Audiodatei wählen.
-Sie wird nur lokal im Browser gespeichert. Ohne Datei läuft ein erzeugter Klangteppich.
+Im Menü unter „Musik“ lassen sich eigene Audiodateien für Hauptmenü, Kapitel, Kämpfe sowie Verfolgung und Ritt auswählen. Sie bleiben nur im Browser des Geräts.
 
-## Technik
-Eine einzelne `index.html` mit [three.js r128](https://threejs.org/) vom CDN, dazu Manifest und Service Worker für die Installation als Web-App.
-Veröffentlicht wird automatisch bei jedem Push auf `main` über GitHub Actions → GitHub Pages (`.github/workflows/pages.yml`).
+## Danksagung
+- Figuren, Animationen und Felsen: [Quaternius](https://quaternius.com) – Universal Animation Library 1 und 2, Stylized Nature MegaKit (CC0 1.0)
+- 3D-Bibliothek: [three.js](https://threejs.org) (MIT, siehe `vendor/three-LICENSE.txt`)
