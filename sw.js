@@ -1,6 +1,6 @@
 // Offline-Cache für Khara: Seite zuerst aus dem Netz, sonst aus dem Cache.
-const CACHE = 'khara-v5';
-const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon.svg',
+const CACHE = 'khara-v6';
+const CORE = ['./', './index.html', './app.css', './app.js', './saga.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon.svg',
   './vendor/three.min.js', './vendor/GLTFLoader.js', './vendor/SkeletonUtils.js',
   './models/char_m.glb', './models/char_f.glb', './models/anim_combat.glb', './models/rocks.glb'];
 self.addEventListener('install', (e) => {
