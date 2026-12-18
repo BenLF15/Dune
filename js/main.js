@@ -22,7 +22,7 @@ if (S.pro && !hasClub(S.pro.club)) {
 }
 for (const c of CATS) if (!S.owned[c[0]]) S.owned[c[0]] = ITEMS[c[0]].filter((i) => i.p === 0).map((i) => i.id);
 // alte App-Caches (frühere Versionen und Projekte) entfernen
-if ('caches' in self) caches.keys().then((ks) => ks.filter((k) => k !== 'flutlicht-v6').forEach((k) => caches.delete(k))).catch(() => {});
+if ('caches' in self) caches.keys().then((ks) => ks.filter((k) => k !== 'flutlicht-v7').forEach((k) => caches.delete(k))).catch(() => {});
 
 const game = createGame($('#gl'), $('#trail'), {
   onResult, onTouch: () => hideHint(), locker: renderLocker,
@@ -225,7 +225,7 @@ function openOnb() {
   onbStep(0); $('#onb').classList.add('on'); $('#nav').classList.remove('on');
 }
 function renderAcad() {
-  $('#onAcad').innerHTML = (onb.list = academies(onb.country || 'de')).map((a, i, l) => { const c = club(a.club); return (i === 0 ? '<p class="ahd">Vorschläge</p>' : !a.tip && l[i - 1].tip ? `<p class="ahd">Alle Vereine · ${esc(country(onb.country || "de").league)}</p>` : '') + `<button data-a="${a.id}">${crestEl(c)}<span><b>${a.name}</b><small>Profiteam: ${a.club} · ${TIERS[c.t]}</small><em>${a.perkName}: ${a.text}</em></span></button>`; }).join('');
+  $('#onAcad').innerHTML = (onb.list = academies(onb.country || 'de')).map((a) => { const c = club(a.club); return `<button data-a="${a.id}">${crestEl(c)}<span><b>${a.name}</b><small>Profiteam: ${a.club} · ${TIERS[c.t]}</small><em>${a.perkName}: ${a.text}</em></span></button>`; }).join('');
 }
 function onbStep(i) { onb.step = i; $$('.ostep').forEach((s) => s.classList.toggle('on', +s.dataset.s === i)); $('#onBack').style.visibility = i ? 'visible' : 'hidden'; $('#onNum').textContent = onb.number; }
 $('#onCountry').addEventListener('click', (e) => { const b = e.target.closest('[data-c]'); if (!b) return; initAudio(); sfx.click(); onb.country = b.dataset.c; renderAcad(); onbStep(1); });

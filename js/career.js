@@ -421,14 +421,12 @@ const PERKS = [
 ];
 // Drei Akademien gemischt: ein großer, ein mittlerer und ein kleiner Verein des Landes, Stärken zufällig verteilt
 export function academies(cid, rnd = Math.random) {
-  const all = CLUBS.filter((c) => c.n === cid).sort((a, b) => b.t - a.t), n = all.length, pick = (from, to) => all[from + Math.floor(rnd() * Math.max(1, to - from))];
-  const big = pick(0, Math.max(1, Math.ceil(n * 0.25))), mid = pick(Math.ceil(n * 0.3), Math.ceil(n * 0.65)), small = pick(Math.ceil(n * 0.65), n);
-  const list = [...new Set([big, mid, small])]; while (list.length < 3) { const c = all[Math.floor(rnd() * n)]; if (!list.includes(c)) list.push(c); }
+  // Rangliste ohne Lücken in drei Drittel teilen: jeder Verein kann vorgeschlagen werden
+  const all = CLUBS.filter((c) => c.n === cid).sort((a, b) => b.t - a.t), n = all.length, a1 = Math.round(n / 3), a2 = Math.round(n * 2 / 3);
+  const pick = (from, to) => all[from + Math.floor(rnd() * Math.max(1, to - from))];
+  const list = [...new Set([pick(0, a1), pick(a1, a2), pick(a2, n)])]; while (list.length < 3) { const c = all[Math.floor(rnd() * n)]; if (!list.includes(c)) list.push(c); }
   const perks = PERKS.slice().sort(() => rnd() - 0.5);
-  // danach jeder weitere Erstligist des Landes, damit jeder Verein wählbar ist
-  const rest = all.filter((c) => !list.includes(c)).sort((a, b) => b.t - a.t || a.name.localeCompare(b.name));
-  return [...list.map((c, i) => ({ id: c.name, club: c.name, name: 'Akademie ' + c.name, tip: true, ...perks[i] })),
-    ...rest.map((c) => ({ id: c.name, club: c.name, name: 'Akademie ' + c.name, ...PERKS[Math.floor(rnd() * 3)] }))];
+  return list.map((c, i) => ({ id: c.name, club: c.name, name: 'Akademie ' + c.name, ...perks[i] }));
 }
 export const academy = (pro) => ({ id: pro.academy, club: pro.academy, name: 'Akademie ' + pro.academy, ...(PERKS.find((p) => p.perk === pro.perk) || PERKS[0]) });
 
