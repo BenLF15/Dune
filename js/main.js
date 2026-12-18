@@ -1,56 +1,89 @@
-// Oberfläche, Spielablauf, Kabine, Taschen und Pokale.
+// Oberfläche, Karriere, Spielablauf, Kabine, Taschen und Profil.
 import * as THREE from 'three';
 import { createGame } from './game.js';
 import { makePlayer } from './player.js';
-import { level, CUPS, cupOf, clubOf } from './levels.js';
-import { S, save, reset, ITEMS, CATS, RAR, owns, totalStars, find } from './store.js';
+import { level, KINDS } from './levels.js';
+import { COUNTRIES, ACADEMIES, LEAGUES, country, club, flagCSS, offers, seasonOf, idxOf, SEASON_LEN } from './career.js';
+import { S, save, reset, ITEMS, CATS, RAR, owns, totalStars, find, newPro } from './store.js';
 import { initAudio, sfx, vib, setSound } from './audio.js';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const ico = (id) => `<svg class="i"><use href="#${id}"/></svg>`;
 const fmt = (n) => n.toLocaleString('de-DE');
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
-const game = createGame($('#gl'), $('#trail'), { onResult, onPasses, onTouch: () => hideHint(), locker: renderLocker });
+// alte Spielstände: Trikot kommt jetzt vom Verein
+if (S.look.kit) { delete S.look.kit; save(); }
+for (const c of CATS) if (!S.owned[c[0]]) S.owned[c[0]] = ITEMS[c[0]].filter((i) => i.p === 0).map((i) => i.id);
+// alte App-Caches (frühere Versionen und Projekte) entfernen
+if ('caches' in self) caches.keys().then((ks) => ks.filter((k) => k !== 'flutlicht-v2').forEach((k) => caches.delete(k))).catch(() => {});
+
+const game = createGame($('#gl'), $('#trail'), {
+  onResult, onTouch: () => hideHint(), locker: renderLocker,
+  onBanner: (t) => banner(t, 'sub'),
+  onPossession: (p) => { $('#meter').classList.toggle('on', p === 1); if (p !== 1) $('#meter i').style.width = '0'; if (p === 0) setTimeout(tutorial, 350); },
+  onOppHold: (v) => { $('#meter i').style.width = Math.min(100, v * 100) + '%'; },
+  onHeadWindow: (on) => { $('#headCue').classList.toggle('on', on); if (on) { hideHint(); vib(20); } },
+});
+
+/* ---------- Trikots ---------- */
+const hex = (c) => { const n = parseInt(c.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+const cdist = (a, b) => { const x = hex(a), y = hex(b); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]); };
+const clubKit = () => club(S.pro ? S.pro.club : 'SV Hafenstadt').c;
+const nationKit = () => country(S.pro ? S.pro.country : 'de').kit;
+function versus(mine, theirs) { // Ausweichtrikot, wenn sich die Farben zu ähnlich sind
+  if (cdist(mine[0], theirs[0]) > 120) return theirs;
+  return cdist(mine[0], '#f4f5f7') > 160 ? ['#f4f5f7', '#f4f5f7', '#f4f5f7', theirs[0]] : ['#15161a', '#15161a', '#15161a', theirs[0]];
+}
+const BIBS = ['#ff7a1a', '#1b1b22', '#1b1b22', '#ffffff'];
 
 /* ---------- Bildschirme ---------- */
 let screen = 'home';
 function show(id) {
   screen = id; $$('.scr').forEach((s) => s.classList.toggle('on', s.id === id));
-  $('#nav').classList.toggle('on', ['home', 'map', 'locker', 'bags', 'cups'].includes(id));
+  $('#nav').classList.toggle('on', ['home', 'map', 'locker', 'bags', 'profile'].includes(id));
   $$('#nav button').forEach((b) => b.classList.toggle('on', b.dataset.go === id));
   game.setMode(id === 'locker' ? 'locker' : id === 'play' ? 'play' : 'menu');
-  if (id !== 'play' && id !== 'locker') game.menu(S.look);
+  if (id !== 'play' && id !== 'locker') game.menu(S.look, clubKit(), S.pro?.number, S.pro?.captain, S.pro?.name);
   if (id === 'locker') openLocker();
-  ({ home: renderHome, map: renderMap, bags: renderBags, cups: renderCups })[id]?.();
+  ({ home: renderHome, map: renderMap, bags: renderBags, profile: renderProfile })[id]?.();
   renderTop();
+  if (id === 'home' && S.pro && S.pro.pending) setTimeout(openSeason, 200);
 }
 $('#nav').addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) { initAudio(); sfx.click(); show(b.dataset.go); } });
 function renderTop() { $$('.coins b').forEach((e) => (e.textContent = fmt(S.coins))); $$('.stars b').forEach((e) => (e.textContent = fmt(totalStars()))); $('#nav [data-go=bags] i').textContent = S.bags || ''; $('#nav [data-go=bags] i').style.display = S.bags ? '' : 'none'; }
+const flagEl = (id, cls = 'flag') => `<i class="${cls}" style="background:${flagCSS(country(id))}"></i>`;
+function label(L) {
+  if (L.type === 'liga') return ['Spieltag', 'gegen ' + L.opp.name];
+  if (L.type === 'land') return ['Länderspiel', 'gegen ' + L.opp.name];
+  if (L.type === 'finale') return ['Pokalfinale', 'gegen ' + L.opp.name];
+  return ['Training', KINDS[L.kind]];
+}
 
 /* ---------- Start ---------- */
 function renderHome() {
-  const cup = cupOf(S.level), L = level(S.level);
-  $('#hCup').textContent = cup.name;
-  $('#hLvl').textContent = L.match ? 'Spieltag gegen ' + L.club[0] : 'Level ' + S.level;
-  const p = cup.to < 99999 ? (S.level - cup.from) / (cup.to - cup.from + 1) : 0.5;
-  $('#hProg').style.width = Math.max(4, p * 100) + '%';
+  if (!S.pro) return;
+  const L = level(S.level, S.pro), [a, b] = label(L), c = club(S.pro.club);
+  $('#hCup').innerHTML = `Saison ${L.season} · ${esc(c.name)}`;
+  $('#hLvl').textContent = `${a} ${L.idx}/${SEASON_LEN} · ${b}`;
+  $('#hProg').style.width = Math.max(4, ((L.idx - 1) / SEASON_LEN) * 100) + '%';
   $('#hBag').innerHTML = S.bags ? `${ico('bag')}<span><b>${S.bags} ${S.bags === 1 ? 'Tasche' : 'Taschen'}</b> bereit zum Öffnen</span>` : `${ico('bag')}<span>Nächste Tasche in <b>${5 - S.bagStep} ${5 - S.bagStep === 1 ? 'Level' : 'Leveln'}</b></span><span class="pips">${[0, 1, 2, 3, 4].map((i) => `<i class="${i < S.bagStep ? 'on' : ''}"></i>`).join('')}</span>`;
 }
-$('#bPlay').onclick = () => { initAudio(); sfx.click(); start(S.level); };
+$('#bPlay').onclick = () => { initAudio(); sfx.click(); if (!S.pro) return openOnb(); if (S.pro.pending) return openSeason(); start(S.level); };
 $('#hBag').onclick = () => { sfx.click(); show('bags'); };
 
 /* ---------- Karriere-Weg ---------- */
 function renderMap() {
-  const cur = S.level, from = Math.max(1, cur - 14), to = cur + 30, wrap = $('#path');
+  const cur = S.level, s = seasonOf(cur), from = Math.max(1, (s - 2) * SEASON_LEN + 1), to = (s + 1) * SEASON_LEN, wrap = $('#path');
   let h = '';
   for (let n = to; n >= from; n--) {
-    const L = level(n), x = Math.sin(n * 0.9) * 28, st = S.stars[n] || 0, done = n < cur, now = n === cur;
-    const cupStart = CUPS.find((c) => c.from === n);
-    h += `<div class="node ${done ? 'done' : now ? 'now' : 'lock'} ${L.match ? 'match' : ''}" style="--x:${x}%" data-n="${n}">
-      <button ${n > cur ? 'disabled' : ''}>${L.match ? ico('cup') : `<b>${n}</b>`}</button>
+    const L = level(n, S.pro || {}), x = Math.sin(n * 0.9) * 28, st = S.stars[n] || 0, done = n < cur, now = n === cur;
+    const icon = L.type === 'land' ? flagEl(L.opp.flag, 'flag big') : L.type === 'finale' ? ico('cup') : L.type === 'liga' ? ico('ball') : `<b>${L.idx}</b>`;
+    h += `<div class="node ${done ? 'done' : now ? 'now' : 'lock'} ${L.match ? 'match' : ''} t-${L.type}" style="--x:${x}%" data-n="${n}">
+      <button ${n > cur ? 'disabled' : ''}>${icon}</button>
       ${done ? `<span class="st">${[1, 2, 3].map((i) => `<i class="${i <= st ? 'on' : ''}">★</i>`).join('')}</span>` : ''}
-      ${L.match ? `<span class="lab">${L.club[0]}</span>` : ''}${now ? `<span class="me">${ico('play')}</span>` : ''}</div>`;
-    if (cupStart) h += `<div class="cupband"><span>${cupStart.name}</span></div>`;
+      ${L.match ? `<span class="lab">${esc(label(L)[0])}<small>${esc(L.opp.name)}</small></span>` : ''}${now ? `<span class="me">${ico('play')}</span>` : ''}</div>`;
+    if (L.idx === 1) { const hist = S.pro && S.pro.history.find((x) => x.s === L.season); h += `<div class="cupband"><span>Saison ${L.season}${hist ? ' · ' + esc(hist.club) : L.season === s && S.pro ? ' · ' + esc(S.pro.club) : ''}</span></div>`; }
   }
   wrap.innerHTML = h;
   requestAnimationFrame(() => { const n = $('.node.now', wrap); n && n.scrollIntoView({ block: 'center' }); });
@@ -59,73 +92,83 @@ $('#path').addEventListener('click', (e) => { const n = e.target.closest('.node:
 
 /* ---------- Spielablauf ---------- */
 let R = null;
+const short = (name) => name.split(' ').slice(-1)[0].slice(0, 10);
 function start(n) {
-  const L = level(n); R = { n, L, sc: 0, goals: 0, tries: 0, shots: 0, bonus: [], busy: false };
-  game.setClub(L.club); show('play');
-  $('#hudLvl').textContent = L.match ? 'Spieltag' : 'Level ' + n;
+  if (!S.pro) return openOnb();
+  const L = level(n, S.pro), kit = L.type === 'land' ? nationKit() : clubKit();
+  const oppKit = versus(kit, L.match ? L.opp.kit : BIBS);
+  R = { n, L, kit, oppKit, sc: 0, goals: 0, tries: 0, bonus: [], busy: false, myGoals: 0, assists: 0 };
+  show('play');
+  const [a, b] = label(L);
+  $('#hudLvl').textContent = L.match ? a : 'Level ' + n;
   $('#score').style.display = L.match ? '' : 'none';
   $('#play .hud .pill').style.display = L.match ? 'none' : '';
-  $('#score .a').textContent = 'Du'; $('#score .b').textContent = L.club[0]; $('#score .bc').style.background = L.club[1];
+  if (L.match) {
+    $('#score .a').innerHTML = L.type === 'land' ? flagEl(S.pro.country) + esc(country(S.pro.country).name.slice(0, 3).toUpperCase()) : esc(short(S.pro.club));
+    $('#score .b').innerHTML = L.type === 'land' ? esc(L.opp.name.slice(0, 3).toUpperCase()) + flagEl(L.opp.flag) : esc(short(L.opp.name));
+    $('#score .bc').style.background = oppKit[0];
+  }
+  $('#obj').innerHTML = `${ico('ball')}${esc(L.match ? b : KINDS[L.kind])}`;
+  $('#meter').classList.remove('on'); $('#headCue').classList.remove('on');
   loadScene(); updScore();
 }
 function loadScene() {
   const sit = R.L.scenes[R.sc]; R.busy = false;
-  game.play(sit, { look: S.look, club: R.L.club });
+  const acad = ACADEMIES.find((a) => a.id === S.pro.academy);
+  game.play(sit, { look: S.look, kit: R.kit, oppKit: R.oppKit, number: S.pro.number, name: S.pro.name, captain: S.pro.captain && R.L.type !== 'land', perk: acad && acad.perk });
   if (R.L.match) banner(`Chance ${R.sc + 1} von ${R.L.scenes.length}`, 'sub');
-  setTimeout(() => tutorial(), 500);
+  setTimeout(tutorial, 700);
 }
 function updScore() { $('#score .s').textContent = `${R.goals} : ${Math.max(0, R.sc - R.goals)}`; }
-function onPasses(p, need) {
-  const o = $('#obj');
-  if (!need) { o.innerHTML = `${ico('ball')}Triff ins Tor`; o.classList.remove('ok'); return; }
-  o.innerHTML = `${ico('pass')}Pass ${Math.min(p, need)}/${need}` + (p >= need ? ' · Jetzt schießen' : ''); o.classList.toggle('ok', p >= need);
-  if (p > 0) { sfx.pop(); if (p >= need) setTimeout(tutorial, 300); }
-}
 function onResult(r) {
-  if (!R || R.busy) return; R.busy = true; R.shots++;
-  const sit = R.L.scenes[R.sc], passOk = game.st.passes >= sit.need;
-  let kind = r.kind, text = r.text;
-  if (kind === 'goal' && !passOk) { kind = 'nopass'; text = 'Erst passen!'; }
-  banner(text, kind === 'goal' ? 'goal' : 'bad');
-  if (kind === 'goal') { if (r.corner) R.bonus.push(['Lattenkreuz', 15]); if (r.curve) R.bonus.push(['Mit Effet', 10]); }
-  else sfx.fail();
+  if (!R || R.busy) return; R.busy = true; hideHint();
+  const kind = r.kind;
+  banner(kind === 'goal' ? (r.header ? 'Kopfballtor!' : 'Tor!') : r.text, kind === 'goal' ? 'goal' : 'bad');
+  if (kind === 'goal') {
+    if (r.me) R.myGoals++; if (r.assist) R.assists++;
+    if (r.corner) R.bonus.push(['Lattenkreuz', 15]); if (r.curve) R.bonus.push(['Mit Effet', 10]); if (r.header) R.bonus.push(['Kopfball', 15]);
+  } else sfx.fail();
   if (R.L.match) {
     if (kind === 'goal') R.goals++;
     R.sc++; setTimeout(updScore, 600);
     const left = R.L.scenes.length - R.sc;
-    if (R.goals >= R.L.need || R.goals + left < R.L.need || left === 0) return setTimeout(() => (R.goals >= R.L.need ? win() : lose()), 2100);
-    return setTimeout(loadScene, 1900);
+    if (left === 0 || R.goals + left < R.L.need) return setTimeout(() => (R.goals >= R.L.need ? win() : lose()), 2300);
+    return setTimeout(loadScene, 2300);
   }
-  if (kind === 'goal') return setTimeout(win, 1900);
-  R.tries++; setTimeout(() => { R.busy = false; game.play(sit, { look: S.look, club: R.L.club }); setTimeout(tutorial, 400); }, 1500);
+  if (kind === 'goal') return setTimeout(win, 2300);
+  R.tries++; setTimeout(loadScene, 1800);
 }
 function win() {
-  const n = R.n, stars = R.L.match ? (R.goals >= 3 ? 3 : 2) : R.tries === 0 ? 3 : R.tries <= 2 ? 2 : 1;
-  const first = n === S.level, base = R.L.match ? 120 : 25 + Math.min(40, Math.floor(n / 5) * 2);
-  let coins = (first ? base : Math.round(base / 3)) + R.bonus.reduce((a, b) => a + b[1], 0);
+  const n = R.n, L = R.L, P = S.pro, stars = L.match ? (R.goals >= 3 ? 3 : 2) : R.tries === 0 ? 3 : R.tries <= 2 ? 2 : 1;
+  const first = n === S.level, base = L.match ? (L.type === 'finale' ? 250 : 120) : 25 + Math.min(40, Math.floor(n / 5) * 2);
+  const coins = (first ? base : Math.round(base / 3)) + R.bonus.reduce((a, b) => a + b[1], 0);
   S.stars[n] = Math.max(S.stars[n] || 0, stars); S.coins += coins;
-  let gotBag = false, prize = null;
+  let gotBag = false, extra = '';
   if (first) {
     S.level = n + 1; S.bagStep++; if (S.bagStep >= 5) { S.bagStep = 0; S.bags++; gotBag = true; }
-    if (R.L.match) { S.bags++; gotBag = true; }
-    const cup = CUPS.find((c) => c.to === n); if (cup && !S.cups[cup.name]) { S.cups[cup.name] = 1; const [cat, id] = cup.prize; if (!owns(cat, id)) { S.owned[cat].push(id); prize = find(cat, id); } }
+    if (L.match) { S.bags++; gotBag = true; }
+    P.goals += R.myGoals; P.sGoals += R.myGoals; P.assists += R.assists;
+    if (L.type === 'land') { P.caps++; extra += `<p class="gift">${flagEl(P.country)}Länderspiel Nr. ${P.caps}</p>`; }
+    if (L.type === 'finale') { P.trophies.push({ s: L.season, club: P.club, name: (LEAGUES[club(P.club).t] || 'Liga') + '-Pokal' }); extra += `<p class="gift">${ico('cup')}Pokalsieger mit ${esc(P.club)}!</p>`; }
+    if (L.last) seasonEnd();
   }
   save();
-  $('#rT').textContent = R.L.match ? 'Sieg!' : 'Level geschafft';
+  $('#rT').textContent = L.match ? (L.type === 'finale' ? 'Pokalsieg!' : 'Sieg!') : 'Level geschafft';
   $('#rS').innerHTML = [1, 2, 3].map((i) => `<i class="${i <= stars ? 'on' : ''}" style="--d:${i * 0.18}s">★</i>`).join('');
-  $('#rB').innerHTML = (R.L.match ? `<p class="fin">Endstand ${R.goals} : ${R.sc - R.goals}</p>` : '') + R.bonus.map((b) => `<p><span>${b[0]}</span><b>+${b[1]}</b></p>`).join('') +
-    `<p class="tot"><span>Münzen</span><b>${ico('coin')}+${coins}</b></p>` + (gotBag ? `<p class="gift">${ico('bag')}Neue Tasche bekommen</p>` : '') + (prize ? `<p class="gift">${ico('cup')}Pokal gewonnen: ${prize.name}</p>` : '');
+  $('#rB').innerHTML = (L.match ? `<p class="fin">Endstand ${R.goals} : ${R.sc - R.goals}</p>` : '') + (R.myGoals ? `<p><span>Deine Tore</span><b>${R.myGoals}</b></p>` : '') + (R.assists ? `<p><span>Vorlagen</span><b>${R.assists}</b></p>` : '') + R.bonus.map((b) => `<p><span>${b[0]}</span><b>+${b[1]}</b></p>`).join('') +
+    `<p class="tot"><span>Münzen</span><b>${ico('coin')}+${coins}</b></p>` + (gotBag ? `<p class="gift">${ico('bag')}Neue Tasche bekommen</p>` : '') + extra;
   $('#rNext').style.display = ''; $('#rRetry').style.display = 'none';
+  $('#rNext').textContent = S.pro.pending ? 'Saisonabschluss' : 'Weiter';
   modal('#res', true); sfx.coin(); vib([20, 50, 20]);
 }
 function lose() {
   $('#rT').textContent = 'Niederlage';
   $('#rS').innerHTML = '';
-  $('#rB').innerHTML = `<p class="fin">Endstand ${R.goals} : ${R.sc - R.goals}</p><p class="muted">Du brauchst ${R.L.need} Tore. Versuch es nochmal.</p>`;
+  $('#rB').innerHTML = `<p class="fin">Endstand ${R.goals} : ${R.sc - R.goals}</p><p class="muted">Du brauchst ${R.L.need} Tore aus ${R.L.scenes.length} Chancen. Versuch es nochmal.</p>`;
   $('#rNext').style.display = 'none'; $('#rRetry').style.display = '';
   modal('#res', true);
 }
-$('#rNext').onclick = () => { sfx.click(); modal('#res', false); start(Math.min(S.level, R.n + 1)); };
+$('#rNext').onclick = () => { sfx.click(); modal('#res', false); if (S.pro.pending) { show('home'); return; } start(Math.min(S.level, R.n + 1)); };
 $('#rRetry').onclick = () => { sfx.click(); modal('#res', false); start(R.n); };
 $('#rHome').onclick = () => { sfx.click(); modal('#res', false); show('home'); };
 $('#hudBack').onclick = () => { sfx.click(); modal('#pause', true); game.pause(true); };
@@ -134,16 +177,69 @@ $('#pRe').onclick = () => { modal('#pause', false); game.pause(false); start(R.n
 $('#pHome').onclick = () => { modal('#pause', false); game.pause(false); show('home'); };
 
 let bT = 0;
-function banner(t, cls) { const b = $('#banner'); b.className = ''; void b.offsetWidth; b.textContent = t; b.className = 'on ' + cls; clearTimeout(bT); bT = setTimeout(() => (b.className = ''), cls === 'sub' ? 1300 : 1700); }
+function banner(t, cls) { const b = $('#banner'); b.className = ''; void b.offsetWidth; b.textContent = t; b.className = 'on ' + cls; clearTimeout(bT); bT = setTimeout(() => (b.className = ''), cls === 'sub' ? 1300 : 1900); }
 function modal(id, on) { $(id).classList.toggle('on', on); }
+function toast(html) { const t = document.createElement('div'); t.className = 'toast'; t.innerHTML = html; document.body.appendChild(t); setTimeout(() => t.remove(), 3800); }
+
+/* ---------- Saisonende, Vereinswechsel, Kapitänsbinde ---------- */
+function seasonEnd() {
+  const P = S.pro, s = seasonOf(R.n);
+  P.seasons++; P.clubSeasons++;
+  P.history.push({ s, club: P.club, goals: P.sGoals });
+  P.pending = { s, goals: P.sGoals, offers: offers(P.club, true).map((c) => c.name) };
+  P.sGoals = 0;
+}
+function openSeason() {
+  const P = S.pro, pd = P.pending; if (!pd) return;
+  const cur = club(P.club), willCap = !P.captain && P.clubSeasons >= 3;
+  $('#seT').textContent = `Saison ${pd.s} beendet`;
+  $('#seBody').innerHTML = `<div class="sstat"><span><b>${pd.goals}</b>Tore</span><span><b>${P.clubSeasons}</b>${P.clubSeasons === 1 ? 'Saison' : 'Saisons'} bei ${esc(short(P.club))}</span><span><b>${P.caps}</b>Länderspiele</span></div>`;
+  const card = (c, stay) => `<button class="offer ${stay ? 'stay' : ''}" data-club="${esc(c.name)}"><i class="crest" style="--a:${c.c[0]};--b:${c.c[3]}">${ico('locker')}</i><span><b>${esc(c.name)}</b><small>${LEAGUES[c.t]}${stay ? ' · bleiben' : ''}</small></span>${stay && willCap ? `<em>${ico('band')}Kapitän</em>` : stay ? '' : `<em class="up">${c.t > cur.t ? 'Aufstieg' : 'Wechsel'}</em>`}</button>`;
+  $('#seOff').innerHTML = pd.offers.map((n) => card(club(n), false)).join('') + card(cur, true);
+  modal('#season', true); sfx.cheer(0);
+}
+$('#seOff').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-club]'); if (!b) return; const P = S.pro, name = b.dataset.club;
+  sfx.click(); vib(20);
+  if (name === P.club) {
+    if (!P.captain && P.clubSeasons >= 3) { P.captain = true; setTimeout(() => { toast(`${ico('band')}<span><b>Kapitänsbinde!</b> Drei Saisons bei ${esc(P.club)} – du führst die Mannschaft an.</span>`); sfx.cheer(1); vib([30, 40, 60]); }, 400); }
+  } else { P.club = name; P.clubSeasons = 0; P.captain = false; setTimeout(() => toast(`${ico('locker')}<span><b>Wechsel perfekt!</b> Willkommen bei ${esc(name)}.</span>`), 400); }
+  P.pending = null; save(); modal('#season', false); show('home');
+});
+
+/* ---------- Einstieg: Land, Akademie, Name, Nummer ---------- */
+const onb = { step: 0, country: null, academy: null, number: 10 };
+function openOnb() {
+  $('#onCountry').innerHTML = COUNTRIES.map((c) => `<button data-c="${c.id}">${flagEl(c.id, 'flag big')}<span>${c.name}</span></button>`).join('');
+  $('#onAcad').innerHTML = ACADEMIES.map((a) => { const c = club(a.club).c; return `<button data-a="${a.id}"><i class="crest" style="--a:${c[0]};--b:${c[3]}">${ico('locker')}</i><span><b>${a.name}</b><small>Profiteam: ${a.club}</small><em>${a.perkName}: ${a.text}</em></span></button>`; }).join('');
+  $('#onQuick').innerHTML = [7, 9, 10, 11, 17, 23].map((n) => `<button data-n="${n}">${n}</button>`).join('');
+  $('#onName').value = S.name && S.name !== 'Du' ? S.name : '';
+  onbStep(0); $('#onb').classList.add('on'); $('#nav').classList.remove('on');
+}
+function onbStep(i) { onb.step = i; $$('.ostep').forEach((s) => s.classList.toggle('on', +s.dataset.s === i)); $('#onBack').style.visibility = i ? 'visible' : 'hidden'; $('#onNum').textContent = onb.number; }
+$('#onCountry').addEventListener('click', (e) => { const b = e.target.closest('[data-c]'); if (!b) return; initAudio(); sfx.click(); onb.country = b.dataset.c; onbStep(1); });
+$('#onAcad').addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b) return; sfx.click(); onb.academy = b.dataset.a; onbStep(2); });
+$('#onBack').onclick = () => { sfx.click(); onbStep(Math.max(0, onb.step - 1)); };
+const setNum = (n) => { onb.number = ((n - 1 + 99) % 99) + 1; $('#onNum').textContent = onb.number; sfx.click(); };
+$('#nMinus').onclick = () => setNum(onb.number - 1); $('#nPlus').onclick = () => setNum(onb.number + 1);
+$('#onQuick').addEventListener('click', (e) => { const b = e.target.closest('[data-n]'); if (b) setNum(+b.dataset.n); });
+$('#onGo').onclick = () => {
+  const name = $('#onName').value.trim().slice(0, 12) || 'Talent', a = ACADEMIES.find((x) => x.id === onb.academy) || ACADEMIES[0];
+  S.name = name; S.pro = newPro(onb.country || 'de', a.id, a.club, onb.number, name); save();
+  $('#onb').classList.remove('on'); sfx.cheer(0); vib([20, 40, 20]);
+  toast(`${ico('locker')}<span><b>${esc(a.club)}</b> holt dich aus der eigenen Jugend zu den Profis. Deine Nummer: ${onb.number}.</span>`);
+  show('home');
+};
 
 /* ---------- Anleitung ---------- */
 function tutorial() {
-  if (screen !== 'play' || !R || R.n > 4 || game.st.phase !== 'aim') return hideHint();
-  const h = game.hintTarget(), sit = R.L.scenes[R.sc], needPass = game.st.passes < sit.need;
-  const to = needPass && h.mate ? h.mate : h.goal, el = $('#hint');
+  if (screen !== 'play' || !R || R.n > 5 || R.L.match || !game.canAim() || game.st.head) return hideHint();
+  const h = game.hintTarget(); if (!h.mine) return hideHint();
+  const k = R.L.kind, ownIsMe = game.ball.owner && game.ball.owner.me;
+  const toMate = (k === 'pass' && ownIsMe && game.st.clock < 8 && R.tries < 2) || (k === 'flanke' && !ownIsMe) || (k === 'konter' && ownIsMe && game.ball.owner.pos.z > 28);
+  const to = toMate && h.mate ? h.mate : h.goal, el = $('#hint');
   el.style.setProperty('--x0', h.ball.x + 'px'); el.style.setProperty('--y0', h.ball.y + 'px'); el.style.setProperty('--x1', to.x + 'px'); el.style.setProperty('--y1', to.y + 'px');
-  $('#hintT').textContent = needPass ? 'Wische zum Mitspieler' : R.n === 3 ? 'Wische im Bogen für Effet' : 'Wische Richtung Tor';
+  $('#hintT').textContent = k === 'flanke' && !ownIsMe ? 'Flanke: wische zu dir in den Strafraum' : toMate ? 'Wische zum Mitspieler' : k === 'freistoss' ? 'Wische im Bogen für Effet' : 'Wische Richtung Tor';
   el.classList.add('on');
 }
 function hideHint() { $('#hint').classList.remove('on'); }
@@ -164,7 +260,7 @@ function openLocker() {
     for (let i = -3; i <= 3; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.9, 2.4, 0.5), lockMat); m.position.set(i * 0.95, 1.2, -2.4); scene.add(m); const s = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.25, 0.02), new THREE.MeshStandardMaterial({ color: '#9fb4e8' })); s.position.set(i * 0.95 + 0.3, 1.3, -2.14); scene.add(s); }
     const bench = new THREE.Mesh(new THREE.BoxGeometry(5, 0.08, 0.45), new THREE.MeshStandardMaterial({ color: '#b98a55', roughness: 0.7 })); bench.position.set(0, 0.48, -1.7); scene.add(bench);
     const ballM = new THREE.Mesh(new THREE.SphereGeometry(0.11, 32, 20), new THREE.MeshStandardMaterial({ roughness: 0.4 })); ballM.position.set(0.42, 0.11, 0.28); ballM.castShadow = true; scene.add(ballM);
-    lk = { scene, cam, rot: 0.3, drag: null, P: null, ballM };
+    lk = { scene, cam, rot: 2.6, drag: null, P: null, ballM };
     const cv = $('#gl');
     cv.addEventListener('pointerdown', (e) => { if (screen === 'locker') lk.drag = e.clientX; });
     addEventListener('pointermove', (e) => { if (lk.drag != null) { lk.rot += (e.clientX - lk.drag) * 0.012; lk.drag = e.clientX; } });
@@ -174,7 +270,8 @@ function openLocker() {
 }
 function buildPreview() {
   if (lk.P) lk.scene.remove(lk.P.root);
-  lk.P = makePlayer({ look: preview }); lk.P.root.traverse((m) => m.isMesh && (m.castShadow = true)); lk.scene.add(lk.P.root);
+  lk.P = makePlayer({ look: preview, kit: clubKit() }); lk.P.root.traverse((m) => m.isMesh && (m.castShadow = true)); lk.scene.add(lk.P.root);
+  if (S.pro) { lk.P.setNumber(S.pro.number, S.pro.name); lk.P.setCaptain(S.pro.captain); }
   const b = find('ball', preview.ball), cv = document.createElement('canvas'); cv.width = 256; cv.height = 128; const g = cv.getContext('2d'); g.fillStyle = b.c[0]; g.fillRect(0, 0, 256, 128); g.fillStyle = b.c[1];
   for (let i = 0; i < 12; i++) { g.beginPath(); g.arc((i * 47) % 256, 20 + (i % 3) * 44, 11, 0, 7); g.fill(); }
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; lk.ballM.material.map = t; lk.ballM.material.needsUpdate = true;
@@ -182,7 +279,7 @@ function buildPreview() {
 function renderLocker(dt) {
   if (!lk || !lk.P) return; const r = game.renderer, w = innerWidth, h = innerHeight;
   if (lk.drag == null) lk.rot += dt * 0.25;
-  lk.P.root.rotation.y = lk.rot; lk.P.update(dt);
+  lk.P.root.rotation.y = lk.rot; lk.P.update(dt, 0);
   const top = 70, panel = $('#lockPanel').getBoundingClientRect().height, f = Math.max(0.25, (h - panel - top) / h);
   const D = 2.25 / (2 * Math.tan(THREE.MathUtils.degToRad(15)) * f);
   lk.cam.aspect = w / h; lk.cam.fov = 30; lk.cam.setViewOffset(w, h, 0, (panel - top) / 2, w, h); lk.cam.updateProjectionMatrix();
@@ -190,7 +287,6 @@ function renderLocker(dt) {
   r.render(lk.scene, lk.cam);
 }
 const swatch = (cat, it) => {
-  if (cat === 'kit') return `<span class="kit" style="--a:${it.c[0]};--b:${it.c[3]}">${ico('shirt')}</span>`;
   if (cat === 'ball') return `<span class="bsw" style="--a:${it.c[0]};--b:${it.c[1]}"></span>`;
   if (cat === 'hair') return `<span class="hsw">${ico('h-' + it.id)}</span>`;
   return `<span class="csw" style="--a:${it.id}"></span>`;
@@ -222,11 +318,11 @@ $('#lkAct').onclick = () => {
 function renderBags() {
   $('#bagN').textContent = S.bags ? `${S.bags} ${S.bags === 1 ? 'Tasche' : 'Taschen'}` : 'Keine Tasche';
   $('#bagOpen').disabled = !S.bags; $('#bagOpen').className = 'btn ' + (S.bags ? 'go' : 'dim');
-  $('#bagInfo').textContent = S.bags ? 'Tippe zum Öffnen' : `Alle 5 Level und für jeden Spieltag-Sieg gibt es eine Tasche. Noch ${5 - S.bagStep} ${5 - S.bagStep === 1 ? 'Level' : 'Level'}.`;
+  $('#bagInfo').textContent = S.bags ? 'Tippe zum Öffnen' : `Alle 5 Level und für jeden Sieg im Spiel gibt es eine Tasche. Noch ${5 - S.bagStep} Level.`;
   $('#bigBag').classList.toggle('has', !!S.bags);
 }
 function roll() {
-  const pool = []; Object.entries(ITEMS).forEach(([cat, arr]) => arr.forEach((it) => { if (!owns(cat, it.id) && cat !== 'skin') pool.push({ cat, it }); }));
+  const pool = []; CATS.forEach(([cat]) => ITEMS[cat].forEach((it) => { if (!owns(cat, it.id) && cat !== 'skin') pool.push({ cat, it }); }));
   const res = [];
   for (let i = 0; i < 3; i++) {
     const x = Math.random(), want = x < 0.08 ? 2 : x < 0.3 ? 1 : 0, cand = pool.filter((p) => p.it.r === want && !res.some((r) => r.it === p.it));
@@ -249,15 +345,24 @@ $('#bagOpen').onclick = $('#bigBag').onclick = () => {
 };
 $('#openDone').onclick = () => { $('#opening').className = ''; renderBags(); renderTop(); };
 
-/* ---------- Pokale ---------- */
-function renderCups() {
-  $('#cupList').innerHTML = CUPS.map((c) => {
-    const won = !!S.cups[c.name], open = S.level >= c.from, p = Math.max(0, Math.min(1, (S.level - c.from) / (c.to - c.from + 1))), pr = find(c.prize[0], c.prize[1]);
-    return `<div class="cupc ${won ? 'won' : open ? 'open' : 'locked'}"><div class="ci">${ico('cup')}</div><div class="cm"><b>${c.name}</b><small>Level ${c.from}–${c.to}</small>
-      ${open ? `<span class="bar"><i style="width:${(won ? 1 : p) * 100}%"></i></span>` : `<small class="lk">${ico('lock')}Erreiche Level ${c.from}</small>`}</div>
-      <div class="cp">${swatch(c.prize[0], pr)}<small>${won ? 'Gewonnen' : 'Preis'}</small></div></div>`;
-  }).join('');
+/* ---------- Profil ---------- */
+function renderProfile() {
+  const P = S.pro; if (!P) return;
+  const c = club(P.club), a = ACADEMIES.find((x) => x.id === P.academy), k = c.c;
+  $('#proBody').innerHTML = `
+    <div class="pcard" style="--a:${k[0]};--b:${k[3]}">
+      <div class="pnum">${P.number}</div>
+      <div class="pinfo"><b>${esc(P.name)}</b><span>${flagEl(P.country)}${esc(country(P.country).name)}</span><span>${esc(c.name)} · ${LEAGUES[c.t]}</span>${P.captain ? `<em>${ico('band')}Kapitän</em>` : `<small>Kapitänsbinde nach 3 Saisons im Verein (${P.clubSeasons}/3)</small>`}</div>
+    </div>
+    <div class="pstats">
+      <span><b>${P.seasons + 1}</b>Saison</span><span><b>${P.goals}</b>Tore</span><span><b>${P.assists}</b>Vorlagen</span><span><b>${P.caps}</b>Länderspiele</span><span><b>${P.trophies.length}</b>Titel</span><span><b>${totalStars()}</b>Sterne</span>
+    </div>
+    <div class="psec"><h3>Rückennummer</h3><div class="numpick sm"><button class="rb" data-dn="-1">–</button><div>${P.number}</div><button class="rb" data-dn="1">+</button></div></div>
+    <div class="psec"><h3>Akademie</h3><p>${esc(a ? a.name : '')} · <b>${a ? a.perkName : ''}</b> – ${a ? a.text : ''}</p></div>
+    <div class="psec"><h3>Laufbahn</h3>${P.history.length ? P.history.slice().reverse().map((h) => `<p class="hrow"><span>Saison ${h.s}</span><b>${esc(h.club)}</b><span>${h.goals} Tore</span></p>`).join('') : '<p class="muted">Deine erste Saison läuft.</p>'}
+    ${P.trophies.map((t) => `<p class="hrow tro">${ico('cup')}<b>${esc(t.name)}</b><span>Saison ${t.s} · ${esc(t.club)}</span></p>`).join('')}</div>`;
 }
+$('#proBody').addEventListener('click', (e) => { const b = e.target.closest('[data-dn]'); if (!b) return; sfx.click(); S.pro.number = ((S.pro.number - 1 + +b.dataset.dn + 99) % 99) + 1; save(); renderProfile(); game.menu(S.look, clubKit(), S.pro.number, S.pro.captain, S.pro.name); });
 
 /* ---------- Einstellungen ---------- */
 $$('.gear').forEach((g) => (g.onclick = () => { sfx.click(); $('#sSnd').classList.toggle('on', S.sound); $('#sVib').classList.toggle('on', S.vib); modal('#settings', true); }));
@@ -269,8 +374,8 @@ $$('.modal').forEach((m) => m.addEventListener('click', (e) => { if (e.target ==
 
 /* ---------- Start ---------- */
 show('home');
+if (!S.pro) openOnb();
 setTimeout(() => document.body.classList.add('ready'), 300);
 addEventListener('pointerdown', initAudio, { once: true });
 if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
-window.__fl = { S, game, start, level, show };
-void clubOf;
+window.__fl = { S, game, start, level, show, idxOf };
