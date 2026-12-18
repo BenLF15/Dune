@@ -48,8 +48,9 @@ export function situation(r, d, kind) {
 
 const TRAIN = ['schuss', 'pass', 'freistoss', 'flanke', 'konter'];
 function opponentClub(n, myClub) {
-  const t = club(myClub).t, pool = CLUBS.filter((c) => c.name !== myClub && Math.abs(c.t - t) <= (typeOf(n) === 'finale' ? 1 : 0));
-  const list = pool.length ? pool : CLUBS.filter((c) => c.name !== myClub);
+  const me = club(myClub), same = CLUBS.filter((c) => c.name !== myClub && c.n === me.n);
+  const pool = typeOf(n) === 'finale' ? same.filter((c) => c.t >= me.t) : same.filter((c) => Math.abs(c.t - me.t) <= 1);
+  const list = pool.length ? pool : same.length ? same : CLUBS.filter((c) => c.name !== myClub);
   return list[(n * 7 + seasonOf(n) * 3) % list.length];
 }
 function opponentCountry(n, mine) {
@@ -60,7 +61,7 @@ function opponentCountry(n, mine) {
 // Ein Level: type normal (eine Szene), liga/land/finale (3 Chancen, 2 Tore nötig)
 export function level(n, pro = {}) {
   const r = rng(n * 9301 + 49297), type = typeOf(n), s = seasonOf(n), i = idxOf(n);
-  const tier = club(pro.club || 'SV Hafenstadt').t;
+  const tier = club(pro.club || 'SC Breisgau').t;
   const d = Math.min(1, (n - 1) / 110 + (tier - 1) * 0.04);
   const base = { n, type, season: s, idx: i, last: i === SEASON_LEN };
   if (type === 'normal') {
@@ -72,7 +73,7 @@ export function level(n, pro = {}) {
     if (n === 4) { sc.defs = sc.defs.slice(0, 1); sc.keeper = 0.2; }
     return { ...base, match: false, kind, scenes: [sc] };
   }
-  const opp = type === 'land' ? opponentCountry(n, pro.country) : opponentClub(n, pro.club || 'SV Hafenstadt');
+  const opp = type === 'land' ? opponentCountry(n, pro.country) : opponentClub(n, pro.club || 'SC Breisgau');
   const md = Math.min(1, d + (type === 'finale' ? 0.12 : 0.05));
   const kinds = [['pass', 'schuss', 'flanke'], ['konter', 'freistoss', 'flanke'], ['flanke', 'pass', 'schuss']][(n + s) % 3];
   return {
