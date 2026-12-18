@@ -77,7 +77,6 @@ Eintracht Frankenfurt|2|#111111|#111111|#111111|#e1000f
 Werder Bremhaven|2|#1d9053|#ffffff|#1d9053|#ffffff
 VfL Wolfsberg|2|#65b32e|#ffffff|#65b32e|#ffffff
 Borussia Mönchenbach|2|#ffffff|#111111|#ffffff|#1d9053
-Schalker Knappen 04|2|#004d9d|#ffffff|#004d9d|#ffffff
 SV Hammaburg|2|#ffffff|#e2001a|#1c3f94|#1c3f94
 1. FC Kölle|2|#ffffff|#ffffff|#ffffff|#ed1c24
 TSG Hoffendorf 1899|2|#1961b5|#1961b5|#1961b5|#ffffff
@@ -86,8 +85,7 @@ SC Breisgau|1|#e2001a|#ffffff|#e2001a|#111111
 FSV Meenz 05|1|#c3141e|#ffffff|#c3141e|#ffffff
 FC St. Paulsburg|1|#5b3a29|#5b3a29|#ffffff|#ffffff
 FC Augustana|1|#ffffff|#ffffff|#ffffff|#ba3733
-FC Heidenstein 1846|1|#e30613|#003c7e|#e30613|#003c7e
-KSV Holstenstadt|1|#0a3f94|#ffffff|#e30613|#e30613`,
+FC Heidenstein 1846|1|#e30613|#003c7e|#e30613|#003c7e`,
   en: `Manchester Citizens|4|#6cabdd|#ffffff|#6cabdd|#1c2c5b
 Merseyside Reds|4|#c8102e|#c8102e|#c8102e|#f6eb61
 North London Gunners|4|#ef0107|#ffffff|#ffffff|#ffffff
@@ -179,7 +177,11 @@ Deventer Eagles|1|#e30613|#ffd200|#e30613|#ffd200
 FC Stad en Ommeland|1|#00843d|#ffffff|#00843d|#ffffff
 Heracles Almelose|1|#ffffff|#111111|#111111|#111111
 Fortuna Limburgia|1|#ffd200|#00843d|#ffd200|#00843d
-PEC Blauvingers|1|#0a3d91|#ffffff|#0a3d91|#ffffff`,
+PEC Blauvingers|1|#0a3d91|#ffffff|#0a3d91|#ffffff
+NAC Bredase|1|#ffd200|#111111|#ffd200|#111111
+FC Volendammer|1|#f47920|#ffffff|#f47920|#ffffff
+SBV Kralingen|1|#e30613|#111111|#111111|#ffffff
+Telstar Velsen|1|#ffffff|#ffffff|#ffffff|#e30613`,
   pt: `SL Benfiquense|3|#e2001a|#ffffff|#e2001a|#ffffff
 FC Portucale|3|#0a3d91|#ffffff|#0a3d91|#ffffff
 Sporting Lisboeta|3|#00804a|#111111|#00804a|#ffffff
@@ -191,7 +193,13 @@ Moreira Cónegos|1|#00843d|#ffffff|#00843d|#ffffff
 Rio Ave Vilacondense|1|#00843d|#ffffff|#ffffff|#ffffff
 Casapiano AC|1|#111111|#111111|#111111|#ffffff
 Estoril Canarinho|1|#ffd200|#0a3d91|#ffd200|#0a3d91
-FC Arouquense|1|#ffd200|#0a3d91|#ffd200|#0a3d91`,
+FC Arouquense|1|#ffd200|#0a3d91|#ffd200|#0a3d91
+Santa Clara Açoriana|1|#e30613|#ffffff|#e30613|#ffffff
+Nacional Madeirense|1|#111111|#ffffff|#111111|#ffffff
+Estrela Amadorense|1|#e30613|#00843d|#e30613|#00843d
+AVS Vila das Aves|1|#e30613|#ffffff|#e30613|#ffffff
+FC Alverquense|1|#e30613|#ffffff|#e30613|#ffffff
+CD Tondelense|1|#00843d|#ffd200|#00843d|#ffd200`,
   be: `Club Brugensis|3|#0b4fa1|#111111|#0b4fa1|#111111
 RSC Paars-Wit|2|#4b2a84|#ffffff|#4b2a84|#ffffff
 Union Brabant|2|#ffd700|#1c3f94|#ffd700|#1c3f94
@@ -203,7 +211,11 @@ KV Malinwa|1|#e30613|#ffd200|#e30613|#ffd200
 KVC Kempen|1|#ffd200|#0a3d91|#ffd200|#0a3d91
 Cercle Groenzwart|1|#00843d|#111111|#111111|#111111
 OH Lovanium|1|#ffffff|#00843d|#ffffff|#00843d
-Sporting Zèbres|1|#111111|#ffffff|#111111|#ffffff`,
+Sporting Zèbres|1|#111111|#ffffff|#111111|#ffffff
+Truiense VV|1|#ffd200|#0a3d91|#ffd200|#0a3d91
+FCV Denderstreek|1|#e30613|#ffffff|#e30613|#ffffff
+Essevee Waregem|1|#e30613|#ffffff|#e30613|#ffffff
+RAAL Louvièroise|1|#00843d|#ffffff|#00843d|#ffffff`,
   tr: `Galata Aslanları|3|#a90432|#fdb912|#a90432|#fdb912
 Fener Kanaryalar|3|#ffed00|#0a2c7a|#0a2c7a|#0a2c7a
 Beşiktaşlı Kartallar|3|#ffffff|#111111|#111111|#111111
@@ -217,7 +229,11 @@ Antalya Akrep|1|#e30613|#ffffff|#e30613|#ffffff
 Alanya Turuncu|1|#f47920|#00843d|#f47920|#00843d
 Rize Atmacalar|1|#00843d|#0a3d91|#00843d|#0a3d91
 Kayseri Yiğidolar|1|#ffd200|#e30613|#ffd200|#e30613
-Gazi Antep FK|1|#e30613|#111111|#e30613|#111111`,
+Gazi Antep FK|1|#e30613|#111111|#e30613|#111111
+Eyüp Sultanlar|1|#5e2b8a|#ffd200|#5e2b8a|#ffd200
+Kocaeli Körfez|1|#00843d|#111111|#00843d|#111111
+Ankara Gençler|1|#e30613|#111111|#e30613|#111111
+Karagümrük Fatih|1|#e30613|#111111|#111111|#111111`,
   br: `Flamenguista Rio|3|#c8102e|#ffffff|#111111|#111111
 Palmeirense SP|3|#006437|#ffffff|#006437|#ffffff
 Corinthiano Paulista|2|#ffffff|#111111|#111111|#111111
@@ -233,7 +249,11 @@ Vascaíno Rio|2|#ffffff|#111111|#ffffff|#111111
 Esquadrão Bahiano|1|#ffffff|#0a3d91|#ffffff|#e30613
 Leão Fortalezense|1|#0a3d91|#e30613|#0a3d91|#e30613
 Massa Bruta Bragança|1|#ffffff|#ffffff|#ffffff|#e30613
-Furacão Paranaense|1|#e30613|#111111|#e30613|#111111`,
+Vozão Cearense|1|#111111|#ffffff|#111111|#ffffff
+Juventude Caxiense|1|#00843d|#ffffff|#00843d|#ffffff
+Leão Baiano|1|#e30613|#111111|#e30613|#111111
+Mirassolense FC|1|#ffd200|#00843d|#ffd200|#00843d
+Sport Recifense|1|#e30613|#111111|#111111|#ffd200`,
   ar: `Boca Xeneize|3|#103f79|#103f79|#103f79|#f3b229
 River Millonario|3|#ffffff|#111111|#ffffff|#e30613
 Racing Académico|2|#6cb4e4|#111111|#ffffff|#ffffff
@@ -247,7 +267,23 @@ Estudiantes Pincharrata|1|#e30613|#111111|#e30613|#ffffff
 Granate Lanús|1|#7d0a2c|#ffffff|#7d0a2c|#ffffff
 Globo Huracanense|1|#ffffff|#ffffff|#ffffff|#e30613
 Bichos Colorados|1|#e30613|#ffffff|#e30613|#ffffff
-Pirata Belgrano|1|#6cb4e4|#111111|#6cb4e4|#111111`,
+Pirata Belgrano|1|#6cb4e4|#111111|#6cb4e4|#111111
+Aldosivi Tiburón|1|#ffd200|#00843d|#ffd200|#00843d
+Decano Tucumano|1|#6cb4e4|#ffffff|#6cb4e4|#ffffff
+Banfield Taladro|1|#00843d|#ffffff|#00843d|#ffffff
+Barracas Guapo|1|#e30613|#ffffff|#e30613|#ffffff
+Central Ferroviario|1|#111111|#ffffff|#111111|#ffffff
+Defensa Halcón|1|#ffd200|#00843d|#00843d|#00843d
+Gimnasia Lobo|1|#ffffff|#0a2c5a|#0a2c5a|#0a2c5a
+Godoy Tomba|1|#0a3d91|#ffffff|#0a3d91|#ffffff
+Independiente Lepra Mendoza|1|#0a3d91|#111111|#0a3d91|#111111
+Instituto Gloria|1|#e30613|#ffffff|#e30613|#ffffff
+Platense Calamar|1|#ffffff|#5b3a29|#5b3a29|#5b3a29
+Riestra Malevo|1|#111111|#ffffff|#111111|#ffffff
+San Martín Verdinegro|1|#00843d|#111111|#111111|#111111
+Sarmiento Junín|1|#00843d|#ffffff|#00843d|#ffffff
+Tigre Matador|1|#0a3d91|#e30613|#0a3d91|#e30613
+Unión Tatengue|1|#e30613|#ffffff|#e30613|#ffffff`,
   at: `FC Salzach|2|#ffffff|#ffffff|#ffffff|#d0103a
 SK Rapide Wien|2|#00843d|#ffffff|#00843d|#ffffff
 SK Sturm Grätz|2|#111111|#ffffff|#111111|#ffffff
@@ -258,7 +294,8 @@ Hartberg Oststeiermark|1|#0a3d91|#ffffff|#0a3d91|#ffffff
 Blauweiß Donau|1|#0a3d91|#ffffff|#ffffff|#ffffff
 WSG Inntal|1|#00843d|#ffffff|#00843d|#ffffff
 Grazer Athletik|1|#e30613|#ffffff|#e30613|#ffffff
-SV Innviertel|1|#00843d|#111111|#00843d|#111111`,
+SV Innviertel|1|#00843d|#111111|#00843d|#111111
+SCR Rheindorf|1|#ffd200|#111111|#ffd200|#111111`,
   ch: `BSC Young Bears Bern|2|#ffd200|#111111|#ffd200|#111111
 FC Basilea|2|#c8102e|#1d3b8f|#1d3b8f|#ffffff
 FC Servetta|2|#8a1538|#ffffff|#8a1538|#ffffff
@@ -274,7 +311,6 @@ FC Thunersee|1|#e30613|#ffffff|#e30613|#ffffff`,
   pl: `Legion Warszawa|2|#ffffff|#111111|#111111|#0b8a3b
 Kolejorz Poznań|2|#0a4ea3|#ffffff|#0a4ea3|#ffffff
 Rakowia Częstochowa|2|#c8102e|#1d4fa0|#c8102e|#ffffff
-Biała Gwiazda Kraków|1|#ffffff|#c8102e|#ffffff|#c8102e
 Jagiellonka Białystok|1|#ffd200|#e30613|#ffd200|#e30613
 Pogoń Pomorska|1|#7d0a2c|#0a2c5a|#7d0a2c|#0a2c5a
 Górnik Śląski|1|#ffffff|#0a3d91|#e30613|#0a3d91
@@ -282,7 +318,14 @@ Pasy Kraków|1|#e30613|#ffffff|#e30613|#ffffff
 Biało-Zieloni Gdańsk|1|#00843d|#ffffff|#00843d|#ffffff
 Widzew Łódzki|1|#e30613|#ffffff|#e30613|#ffffff
 Miedziowi Lubin|1|#f47920|#00843d|#f47920|#00843d
-Piastunki Gliwice|1|#0a3d91|#e30613|#0a3d91|#e30613`,
+Piastunki Gliwice|1|#0a3d91|#e30613|#0a3d91|#e30613
+GieKSa Katowice|1|#ffd200|#00843d|#ffd200|#e30613
+Korona Kielecka|1|#ffd200|#e30613|#ffd200|#e30613
+Radomiak Radomski|1|#00843d|#ffffff|#00843d|#ffffff
+Motor Lubelski|1|#ffd200|#0a3d91|#ffd200|#0a3d91
+Arka Gdyńska|1|#ffd200|#0a3d91|#ffd200|#0a3d91
+Termalica Niecieczka|1|#f47920|#111111|#f47920|#111111
+Wisła Płocczanka|1|#0a3d91|#ffffff|#0a3d91|#ffffff`,
   hr: `Dinamo Zagrebački|2|#0a3d91|#0a3d91|#0a3d91|#ffffff
 Hajduk Spalato|2|#ffffff|#1d3b8f|#1d3b8f|#e30613
 HNK Fiumana|1|#ffffff|#ffffff|#ffffff|#1d4fa0
@@ -291,7 +334,8 @@ Lokomotiva Zagrebačka|1|#0a3d91|#ffffff|#0a3d91|#ffffff
 NK Varaždinac|1|#0a3d91|#ffffff|#ffffff|#ffffff
 NK Istarski|1|#ffd200|#00843d|#ffd200|#00843d
 NK Podravac|1|#0a3d91|#ffffff|#0a3d91|#ffffff
-HNK Turopolje|1|#ffffff|#0a3d91|#ffffff|#0a3d91`,
+HNK Turopolje|1|#ffffff|#0a3d91|#ffffff|#0a3d91
+HNK Vukovarski 1991|1|#0a3d91|#ffffff|#0a3d91|#ffffff`,
   us: `Los Angeles Galaxia|2|#ffffff|#ffffff|#ffffff|#00245d
 LA Black & Gold|2|#111111|#111111|#111111|#c39e6d
 Miami Flamingos|2|#f7b5cd|#111111|#f7b5cd|#111111
@@ -305,7 +349,23 @@ Cincy Queen City|1|#f05323|#263b80|#f05323|#263b80
 Music City SC|1|#ece83a|#1f1646|#ece83a|#1f1646
 Jersey Red Stags|1|#ffffff|#ffffff|#ffffff|#ed1e36
 Portland Lumber|1|#00482b|#ffffff|#00482b|#d69a00
-Austin Verde|1|#00b140|#111111|#00b140|#111111`,
+Austin Verde|1|#00b140|#111111|#00b140|#111111
+Charlotte Crown|1|#1a85c8|#111111|#1a85c8|#111111
+Chicago Flame|1|#ff0000|#ffffff|#ff0000|#141946
+Colorado Rapidos|1|#960a2c|#ffffff|#960a2c|#9cc2ea
+DC Unity|1|#111111|#111111|#111111|#ef3e42
+Dallas Hoops|1|#e81f3e|#ffffff|#e81f3e|#1f3a8c
+Houston Dynamite|1|#ff6b00|#ffffff|#ff6b00|#101820
+Minnesota Loons|1|#8cd2f4|#231f20|#8cd2f4|#231f20
+Montréal Bleu|1|#000000|#000000|#000000|#0033a1
+New England Revolt|1|#022166|#ffffff|#022166|#ce0e2d
+Salt Lake Royals|1|#b30838|#013a81|#b30838|#013a81
+San Diego Waves|1|#000000|#000000|#000000|#f5b6cd
+San José Quakes|1|#0067b1|#111111|#0067b1|#111111
+Kansas City Sporting|1|#91b0d5|#002f65|#91b0d5|#002f65
+St. Louis Town|1|#dd004a|#0a1e4b|#dd004a|#0a1e4b
+Toronto Reds|1|#b81137|#b81137|#b81137|#ffffff
+Vancouver Whitecap|1|#ffffff|#ffffff|#ffffff|#00245e`,
   jp: `Kashima Deer|2|#b0002b|#ffffff|#b0002b|#ffffff
 Saitama Reds|2|#e60012|#ffffff|#111111|#111111
 Yokohama Mariners|2|#0a3f94|#ffffff|#e60012|#ffffff
@@ -317,7 +377,15 @@ Nagoya Grampos|1|#e60012|#e60012|#e60012|#f5b400
 Tokyo Blue-Red|1|#0a3d91|#0a3d91|#0a3d91|#e30613
 Cerezo Sakura Osaka|1|#e5007e|#0a2240|#e5007e|#0a2240
 Kashiwa Sun|1|#ffd200|#111111|#ffd200|#111111
-Machida Zelva|1|#0a2240|#0a2240|#0a2240|#c9a227`,
+Machida Zelva|1|#0a2240|#0a2240|#0a2240|#c9a227
+Niigata Albireo|1|#f47920|#0a3d91|#f47920|#0a3d91
+Fukuoka Avispas|1|#0a2c5a|#0a2c5a|#0a2c5a|#c0c0c0
+Kyoto Sanga Purple|1|#5e2b8a|#ffffff|#5e2b8a|#ffffff
+Shonan Bellmarine|1|#7ac143|#0a3d91|#7ac143|#0a3d91
+Tokyo Verdi|1|#00843d|#ffffff|#00843d|#ffffff
+Okayama Fagiano|1|#a1002a|#a1002a|#a1002a|#0a2240
+Shimizu S-Pulsar|1|#f47920|#ffffff|#f47920|#0a3d91
+Yokohama FC Blau|1|#6cb4e4|#ffffff|#6cb4e4|#ffffff`,
   ng: `Aba Elephants|1|#6cb4e4|#ffffff|#6cb4e4|#ffffff
 Rivers Union|1|#1d3b8f|#ffffff|#1d3b8f|#ffffff
 Remo Starlets|1|#0a4ea3|#ffffff|#ffffff|#0a4ea3
@@ -325,7 +393,19 @@ Kano Columns|1|#1d4fa0|#ffd200|#1d4fa0|#ffd200
 Enugu Antelopes|1|#e30613|#ffffff|#e30613|#ffffff
 Ibadan Shooting Sky|1|#0a3d91|#ffffff|#0a3d91|#ffffff
 Plateau Unity|1|#ffffff|#0a3d91|#ffffff|#0a3d91
-Kwara Harmony|1|#e30613|#0a3d91|#e30613|#0a3d91`,
+Kwara Harmony|1|#e30613|#0a3d91|#e30613|#0a3d91
+Abia Warriors FC|1|#ffd200|#00843d|#ffd200|#00843d
+Bayelsa United FC|1|#0a3d91|#ffffff|#0a3d91|#ffffff
+Bendel Insurers|1|#00843d|#ffffff|#00843d|#ffffff
+El-Kanemi Warriors FC|1|#0a3d91|#ffffff|#0a3d91|#ffffff
+Ikorodu City FC|1|#f47920|#111111|#f47920|#111111
+Katsina United FC|1|#0a3d91|#ffd200|#0a3d91|#ffd200
+Kun Khalifat FC|1|#00843d|#ffffff|#00843d|#ffffff
+Nasarawa Solid Miners|1|#ffd200|#0a3d91|#ffd200|#0a3d91
+Niger Tornadoes FC|1|#e30613|#ffffff|#e30613|#ffffff
+Wikki Tourists FC|1|#00843d|#ffffff|#00843d|#ffffff
+Barau Kano FC|1|#0a3d91|#ffffff|#0a3d91|#ffffff
+Warri Wolves FC|1|#00843d|#ffd200|#00843d|#ffd200`,
 };
 export const CLUBS = Object.entries(RAW).flatMap(([n, txt]) => txt.split('\n').map((l) => { const [name, t, ...c] = l.split('|'); return { name, n, t: +t, c }; }));
 export const hasClub = (name) => CLUBS.some((c) => c.name === name);

@@ -22,13 +22,15 @@ if (S.pro && !hasClub(S.pro.club)) {
 }
 for (const c of CATS) if (!S.owned[c[0]]) S.owned[c[0]] = ITEMS[c[0]].filter((i) => i.p === 0).map((i) => i.id);
 // alte App-Caches (frühere Versionen und Projekte) entfernen
-if ('caches' in self) caches.keys().then((ks) => ks.filter((k) => k !== 'flutlicht-v4').forEach((k) => caches.delete(k))).catch(() => {});
+if ('caches' in self) caches.keys().then((ks) => ks.filter((k) => k !== 'flutlicht-v5').forEach((k) => caches.delete(k))).catch(() => {});
 
 const game = createGame($('#gl'), $('#trail'), {
   onResult, onTouch: () => hideHint(), locker: renderLocker,
   onBanner: (t) => banner(t, 'sub'),
   onPossession: (p) => { $('#meter').classList.toggle('on', p === 1); if (p !== 1) $('#meter i').style.width = '0'; if (p === 0) setTimeout(tutorial, 350); },
   onOppHold: (v) => { $('#meter i').style.width = Math.min(100, v * 100) + '%'; },
+  onPause: (on) => $('#pauseCue').classList.toggle('on', on),
+  onLook: (on) => { $('#pauseCue').classList.toggle('look', on); if (on) hideHint(); },
   onHeadWindow: (on) => { $('#headCue').classList.toggle('on', on); if (on) { hideHint(); vib(20); } },
 });
 
