@@ -66,54 +66,268 @@ export const COUNTRIES = [
 export const country = (id) => COUNTRIES.find((c) => c.id === id) || COUNTRIES[0];
 export const flagCSS = (c) => `url('data:image/svg+xml,${encodeURIComponent(FLAGS[c.id] || FLAGS.de)}') center/100% 100% no-repeat`;
 
-// Vereine: Land, Stärke (1–4), Trikot [Hemd, Hose, Stutzen, Akzent]
-const K = (s, h, st, t) => [s, h, st, t];
+// Vereine je Land: Name|Stärke 1–4|Hemd|Hose|Stutzen|Akzent
 const RAW = {
-  de: [['FC Bavaria München', 4, K('#d4002a', '#d4002a', '#d4002a', '#ffffff')], ['Borussia Dortmünd', 3, K('#fde100', '#111111', '#fde100', '#111111')], ['SV Leverhausen 04', 3, K('#e32221', '#111111', '#111111', '#ffffff')],
-    ['Rasen Leipzach', 3, K('#ffffff', '#ffffff', '#ffffff', '#dd0741')], ['VfB Stuttburg', 2, K('#ffffff', '#ffffff', '#ffffff', '#e32219')], ['Eintracht Frankenfurt', 2, K('#111111', '#111111', '#111111', '#e1000f')],
-    ['Werder Bremhaven', 2, K('#1d9053', '#ffffff', '#1d9053', '#ffffff')], ['VfL Wolfsberg', 2, K('#65b32e', '#ffffff', '#65b32e', '#ffffff')], ['Borussia Mönchenbach', 2, K('#ffffff', '#111111', '#ffffff', '#1d9053')],
-    ['Union Köpenick', 1, K('#d4011d', '#ffffff', '#d4011d', '#ffffff')], ['SC Breisgau', 1, K('#e2001a', '#ffffff', '#e2001a', '#111111')], ['FSV Meenz 05', 1, K('#c3141e', '#ffffff', '#c3141e', '#ffffff')], ['FC St. Paulsburg', 1, K('#5b3a29', '#5b3a29', '#ffffff', '#ffffff')]],
-  at: [['FC Salzach', 2, K('#ffffff', '#ffffff', '#ffffff', '#d0103a')], ['SK Rapide Wien', 2, K('#00843d', '#ffffff', '#00843d', '#ffffff')], ['SK Sturm Grätz', 2, K('#111111', '#ffffff', '#111111', '#ffffff')],
-    ['FK Austria Vindobona', 1, K('#5e2b8a', '#ffffff', '#5e2b8a', '#ffffff')], ['Linzer AK', 1, K('#111111', '#111111', '#ffffff', '#ffffff')], ['Lavanttal AC', 1, K('#111111', '#ffffff', '#111111', '#f07a1a')]],
-  ch: [['BSC Young Bears Bern', 2, K('#ffd200', '#111111', '#ffd200', '#111111')], ['FC Basilea', 2, K('#c8102e', '#1d3b8f', '#1d3b8f', '#ffffff')], ['FC Zürisee', 1, K('#ffffff', '#ffffff', '#ffffff', '#1d4fa0')],
-    ['FC Servetta', 1, K('#8a1538', '#ffffff', '#8a1538', '#ffffff')], ['FC Luganese', 1, K('#111111', '#111111', '#ffffff', '#ffffff')]],
-  fr: [['Paris Saint-Gervais', 4, K('#0f1e45', '#0f1e45', '#0f1e45', '#da291c')], ['Olympique Massilia', 3, K('#ffffff', '#ffffff', '#ffffff', '#2faee0')], ['Olympique Lugdunum', 3, K('#ffffff', '#ffffff', '#ffffff', '#1d3b8f')],
-    ['AS Monégasque', 3, K('#e51b22', '#ffffff', '#e51b22', '#ffffff')], ['LOSC Lillois', 2, K('#d71920', '#0f1e45', '#d71920', '#ffffff')], ['Racing Lensois', 2, K('#ffd100', '#e0001b', '#ffd100', '#e0001b')],
-    ['OGC Nissart', 2, K('#d71920', '#111111', '#111111', '#111111')], ['Stade Rennois', 1, K('#e0001b', '#111111', '#e0001b', '#111111')]],
-  it: [['Juventina Torino', 4, K('#ffffff', '#111111', '#111111', '#111111')], ['Inter Meneghina', 4, K('#0a4ea3', '#111111', '#111111', '#111111')], ['AC Milanello', 4, K('#c8102e', '#ffffff', '#111111', '#111111')],
-    ['SSC Partenope', 3, K('#12a0d7', '#ffffff', '#12a0d7', '#ffffff')], ['AS Romulea', 3, K('#8e1f2f', '#ffffff', '#111111', '#f0bc42')], ['Orobica Bergamo', 3, K('#1e71b8', '#111111', '#111111', '#111111')],
-    ['SS Laziale', 2, K('#87d8f7', '#ffffff', '#87d8f7', '#ffffff')], ['AC Fiorentia', 2, K('#5b2b82', '#ffffff', '#5b2b82', '#ffffff')], ['Bologna Felsinea', 1, K('#a21c26', '#ffffff', '#1a2f5a', '#1a2f5a')]],
-  es: [['Real Madrileño', 4, K('#ffffff', '#ffffff', '#ffffff', '#c9a227')], ['FC Barcino', 4, K('#a50044', '#004d98', '#004d98', '#edbb00')], ['Atlético Manzanares', 3, K('#cb3524', '#1c2c5b', '#cb3524', '#ffffff')],
-    ['Athletic Bilbaíno', 3, K('#ee2523', '#111111', '#111111', '#ffffff')], ['Real Donostiarra', 2, K('#0067b1', '#ffffff', '#0067b1', '#ffffff')], ['FC Hispalense', 2, K('#ffffff', '#ffffff', '#ffffff', '#d4021d')],
-    ['Real Bética', 2, K('#0bb363', '#ffffff', '#0bb363', '#ffffff')], ['Groguets CF', 2, K('#ffe667', '#ffe667', '#ffe667', '#005187')], ['Valencia Turia', 1, K('#ffffff', '#111111', '#111111', '#f18e00')]],
-  nl: [['AFC Amstelstad', 3, K('#ffffff', '#ffffff', '#ffffff', '#d2122e')], ['PSV Lichtstad', 3, K('#ed1c24', '#111111', '#ed1c24', '#ffffff')], ['SC Maasstad', 3, K('#ed1c24', '#111111', '#111111', '#ffffff')],
-    ['AZ Alkmaarder', 2, K('#d4001f', '#ffffff', '#d4001f', '#ffffff')], ['FC Tukkers', 2, K('#e60026', '#ffffff', '#e60026', '#ffffff')], ['FC Domstad', 1, K('#e30613', '#ffffff', '#e30613', '#ffffff')]],
-  be: [['Club Brugensis', 3, K('#0b4fa1', '#111111', '#0b4fa1', '#111111')], ['RSC Paars-Wit', 2, K('#4b2a84', '#ffffff', '#4b2a84', '#ffffff')], ['Union Brabant', 2, K('#ffd700', '#1c3f94', '#ffd700', '#1c3f94')],
-    ['Standard Mosan', 2, K('#d7132d', '#ffffff', '#d7132d', '#ffffff')], ['Racing Limburg', 1, K('#1d57a6', '#ffffff', '#1d57a6', '#ffffff')], ['Royal Scheldestad', 1, K('#d7132d', '#ffffff', '#d7132d', '#ffffff')]],
-  pt: [['SL Benfiquense', 3, K('#e2001a', '#ffffff', '#e2001a', '#ffffff')], ['FC Portucale', 3, K('#0a3d91', '#ffffff', '#0a3d91', '#ffffff')], ['Sporting Lisboeta', 3, K('#00804a', '#111111', '#00804a', '#ffffff')],
-    ['SC Bracarense', 2, K('#d71920', '#ffffff', '#d71920', '#ffffff')], ['Vitória Vimaranense', 1, K('#ffffff', '#111111', '#ffffff', '#111111')]],
-  en: [['Manchester Citizens', 4, K('#6cabdd', '#ffffff', '#6cabdd', '#1c2c5b')], ['Merseyside Reds', 4, K('#c8102e', '#c8102e', '#c8102e', '#f6eb61')], ['North London Gunners', 4, K('#ef0107', '#ffffff', '#ffffff', '#ffffff')],
-    ['Manchester Devils', 3, K('#da291c', '#ffffff', '#111111', '#fbe122')], ['Stamford Blues', 3, K('#034694', '#034694', '#ffffff', '#ffffff')], ['Tottenham Cockerels', 3, K('#ffffff', '#132257', '#ffffff', '#132257')],
-    ['Tyneside Magpies', 3, K('#111111', '#111111', '#111111', '#ffffff')], ['Aston Villans', 3, K('#670e36', '#ffffff', '#95bfe5', '#95bfe5')], ['Merseyside Toffees', 2, K('#003399', '#ffffff', '#ffffff', '#ffffff')],
-    ['East London Irons', 2, K('#7a263a', '#ffffff', '#ffffff', '#1bb1e7')], ['Brighton Seagulls', 2, K('#0057b8', '#0057b8', '#ffffff', '#ffffff')]],
-  pl: [['Legion Warszawa', 2, K('#ffffff', '#111111', '#111111', '#0b8a3b')], ['Kolejorz Poznań', 2, K('#0a4ea3', '#ffffff', '#0a4ea3', '#ffffff')], ['Rakowia Częstochowa', 1, K('#c8102e', '#1d4fa0', '#c8102e', '#ffffff')],
-    ['Biała Gwiazda Kraków', 1, K('#ffffff', '#c8102e', '#ffffff', '#c8102e')], ['Jagiellonka Białystok', 1, K('#ffd200', '#e30613', '#ffd200', '#e30613')]],
-  hr: [['Dinamo Zagrebački', 2, K('#0a3d91', '#0a3d91', '#0a3d91', '#ffffff')], ['Hajduk Spalato', 2, K('#ffffff', '#1d3b8f', '#1d3b8f', '#e30613')], ['HNK Fiumana', 1, K('#ffffff', '#ffffff', '#ffffff', '#1d4fa0')], ['NK Osječki', 1, K('#1d4fa0', '#ffffff', '#1d4fa0', '#ffffff')]],
-  tr: [['Galata Aslanları', 3, K('#a90432', '#fdb912', '#a90432', '#fdb912')], ['Fener Kanaryalar', 3, K('#ffed00', '#0a2c7a', '#0a2c7a', '#0a2c7a')], ['Beşiktaşlı Kartallar', 3, K('#ffffff', '#111111', '#111111', '#111111')],
-    ['Trabzon Fırtına', 2, K('#8e1b3a', '#1aa3dc', '#8e1b3a', '#1aa3dc')], ['İstanbul Başak', 1, K('#f37321', '#0a2c5a', '#f37321', '#0a2c5a')]],
-  br: [['Flamenguista Rio', 3, K('#c8102e', '#ffffff', '#111111', '#111111')], ['Palmeirense SP', 3, K('#006437', '#ffffff', '#006437', '#ffffff')], ['Corinthiano Paulista', 2, K('#ffffff', '#111111', '#111111', '#111111')],
-    ['Tricolor Paulista', 2, K('#ffffff', '#ffffff', '#ffffff', '#e30613')], ['Santista FC', 2, K('#ffffff', '#ffffff', '#ffffff', '#111111')], ['Gremista Porto Alegre', 2, K('#0d80bf', '#111111', '#ffffff', '#111111')],
-    ['Tricolor Carioca', 2, K('#8a1538', '#ffffff', '#ffffff', '#00613c')], ['Galo Mineiro', 2, K('#111111', '#111111', '#ffffff', '#ffffff')]],
-  ar: [['Boca Xeneize', 3, K('#103f79', '#103f79', '#103f79', '#f3b229')], ['River Millonario', 3, K('#ffffff', '#111111', '#ffffff', '#e30613')], ['Racing Académico', 2, K('#6cb4e4', '#111111', '#ffffff', '#ffffff')],
-    ['Independiente Rojo', 2, K('#e30613', '#111111', '#e30613', '#ffffff')], ['San Lorenzo Ciclón', 2, K('#1d3b8f', '#ffffff', '#1d3b8f', '#d7132d')], ['Estudiantes Pincharrata', 1, K('#e30613', '#111111', '#e30613', '#ffffff')]],
-  us: [['Los Angeles Galaxia', 2, K('#ffffff', '#ffffff', '#ffffff', '#00245d')], ['LA Black & Gold', 2, K('#111111', '#111111', '#111111', '#c39e6d')], ['Miami Flamingos', 2, K('#f7b5cd', '#111111', '#f7b5cd', '#111111')],
-    ['Seattle Sound', 2, K('#5d9741', '#236192', '#5d9741', '#236192')], ['Atlanta Union', 1, K('#80000a', '#111111', '#80000a', '#a29061')], ['New York Skyline', 1, K('#6cace4', '#ffffff', '#6cace4', '#f15524')]],
-  jp: [['Kashima Deer', 2, K('#b0002b', '#ffffff', '#b0002b', '#ffffff')], ['Saitama Reds', 2, K('#e60012', '#ffffff', '#111111', '#111111')], ['Yokohama Mariners', 2, K('#0a3f94', '#ffffff', '#e60012', '#ffffff')],
-    ['Kawasaki Frontier', 2, K('#4ca7e6', '#111111', '#4ca7e6', '#111111')], ['Kobe Vessels', 1, K('#a1002a', '#a1002a', '#a1002a', '#ffffff')], ['Osaka Gambare', 1, K('#0a3f94', '#111111', '#0a3f94', '#111111')]],
-  ng: [['Aba Elephants', 1, K('#6cb4e4', '#ffffff', '#6cb4e4', '#ffffff')], ['Rivers Union', 1, K('#1d3b8f', '#ffffff', '#1d3b8f', '#ffffff')], ['Remo Starlets', 1, K('#0a4ea3', '#ffffff', '#ffffff', '#0a4ea3')],
-    ['Kano Columns', 1, K('#1d4fa0', '#ffd200', '#1d4fa0', '#ffd200')], ['Enugu Antelopes', 1, K('#e30613', '#ffffff', '#e30613', '#ffffff')]],
+  de: `FC Bavaria München|4|#d4002a|#d4002a|#d4002a|#ffffff
+Borussia Dortmünd|3|#fde100|#111111|#fde100|#111111
+SV Leverhausen 04|3|#e32221|#111111|#111111|#ffffff
+Rasen Leipzach|3|#ffffff|#ffffff|#ffffff|#dd0741
+VfB Stuttburg|2|#ffffff|#ffffff|#ffffff|#e32219
+Eintracht Frankenfurt|2|#111111|#111111|#111111|#e1000f
+Werder Bremhaven|2|#1d9053|#ffffff|#1d9053|#ffffff
+VfL Wolfsberg|2|#65b32e|#ffffff|#65b32e|#ffffff
+Borussia Mönchenbach|2|#ffffff|#111111|#ffffff|#1d9053
+Schalker Knappen 04|2|#004d9d|#ffffff|#004d9d|#ffffff
+SV Hammaburg|2|#ffffff|#e2001a|#1c3f94|#1c3f94
+1. FC Kölle|2|#ffffff|#ffffff|#ffffff|#ed1c24
+TSG Hoffendorf 1899|2|#1961b5|#1961b5|#1961b5|#ffffff
+Union Köpenick|1|#d4011d|#ffffff|#d4011d|#ffffff
+SC Breisgau|1|#e2001a|#ffffff|#e2001a|#111111
+FSV Meenz 05|1|#c3141e|#ffffff|#c3141e|#ffffff
+FC St. Paulsburg|1|#5b3a29|#5b3a29|#ffffff|#ffffff
+FC Augustana|1|#ffffff|#ffffff|#ffffff|#ba3733
+FC Heidenstein 1846|1|#e30613|#003c7e|#e30613|#003c7e
+KSV Holstenstadt|1|#0a3f94|#ffffff|#e30613|#e30613`,
+  en: `Manchester Citizens|4|#6cabdd|#ffffff|#6cabdd|#1c2c5b
+Merseyside Reds|4|#c8102e|#c8102e|#c8102e|#f6eb61
+North London Gunners|4|#ef0107|#ffffff|#ffffff|#ffffff
+Manchester Devils|3|#da291c|#ffffff|#111111|#fbe122
+Stamford Blues|3|#034694|#034694|#ffffff|#ffffff
+Tottenham Cockerels|3|#ffffff|#132257|#ffffff|#132257
+Tyneside Magpies|3|#111111|#111111|#111111|#ffffff
+Aston Villans|3|#670e36|#ffffff|#95bfe5|#95bfe5
+Nottingham Woods|2|#dd0000|#ffffff|#dd0000|#ffffff
+Merseyside Toffees|2|#003399|#ffffff|#ffffff|#ffffff
+East London Irons|2|#7a263a|#ffffff|#ffffff|#1bb1e7
+Brighton Seagulls|2|#0057b8|#0057b8|#ffffff|#ffffff
+Craven Cottagers|2|#ffffff|#111111|#ffffff|#111111
+Selhurst Eagles|2|#1b458f|#1b458f|#1b458f|#c4122e
+West London Bees|2|#e30613|#111111|#e30613|#ffffff
+Black Country Wolves|2|#fdb913|#231f20|#fdb913|#231f20
+Dean Court Cherries|2|#da291c|#111111|#111111|#111111
+Yorkshire Whites|2|#ffffff|#ffffff|#ffffff|#1d428a
+Wearside Black Cats|1|#eb172b|#111111|#eb172b|#ffffff
+Turf Moor Clarets|1|#6c1d45|#ffffff|#6c1d45|#99d6ea`,
+  es: `Real Madrileño|4|#ffffff|#ffffff|#ffffff|#c9a227
+FC Barcino|4|#a50044|#004d98|#004d98|#edbb00
+Atlético Manzanares|3|#cb3524|#1c2c5b|#cb3524|#ffffff
+Athletic Bilbaíno|3|#ee2523|#111111|#111111|#ffffff
+Real Donostiarra|2|#0067b1|#ffffff|#0067b1|#ffffff
+FC Hispalense|2|#ffffff|#ffffff|#ffffff|#d4021d
+Real Bética|2|#0bb363|#ffffff|#0bb363|#ffffff
+Groguets CF|2|#ffe667|#ffe667|#ffe667|#005187
+Valencia Turia|2|#ffffff|#111111|#111111|#f18e00
+Girona Gironí|2|#e4002b|#ffffff|#e4002b|#ffffff
+Celta Olívica|2|#8ac3ee|#ffffff|#8ac3ee|#e30613
+CA Pamplonica|1|#d91a21|#0a2240|#0a2240|#ffffff
+Getafense CF|1|#005999|#005999|#005999|#ffffff
+Rayo Vallekas|1|#ffffff|#ffffff|#ffffff|#e53027
+RCD Balear|1|#e20613|#111111|#111111|#f5d130
+RCD Periquito|1|#007fc8|#ffffff|#007fc8|#ffffff
+Deportivo Babazorro|1|#0761af|#ffffff|#0761af|#ffffff
+Levante Granota|1|#b4053f|#004d98|#004d98|#004d98
+Real Ovetense|1|#0047ab|#ffffff|#0047ab|#ffffff
+Elche Ilicitano|1|#ffffff|#ffffff|#ffffff|#05642c`,
+  it: `Juventina Torino|4|#ffffff|#111111|#111111|#111111
+Inter Meneghina|4|#0a4ea3|#111111|#111111|#111111
+AC Milanello|4|#c8102e|#ffffff|#111111|#111111
+SSC Partenope|3|#12a0d7|#ffffff|#12a0d7|#ffffff
+AS Romulea|3|#8e1f2f|#ffffff|#111111|#f0bc42
+Orobica Bergamo|3|#1e71b8|#111111|#111111|#111111
+SS Laziale|2|#87d8f7|#ffffff|#87d8f7|#ffffff
+AC Fiorentia|2|#5b2b82|#ffffff|#5b2b82|#ffffff
+Bologna Felsinea|2|#a21c26|#ffffff|#1a2f5a|#1a2f5a
+Como Lariana|2|#0a3d91|#ffffff|#0a3d91|#ffffff
+Torino Granata|2|#8a1e03|#ffffff|#8a1e03|#ffffff
+Genova Grifone|1|#a6192e|#002f6c|#002f6c|#002f6c
+Udinese Friulana|1|#ffffff|#111111|#ffffff|#111111
+Cagliari Isolana|1|#a6192e|#002f6c|#002f6c|#ffffff
+US Salentina|1|#ffd200|#e30613|#ffd200|#e30613
+Parma Crociata|1|#ffffff|#111111|#ffffff|#111111
+Neroverdi Sassolesi|1|#00a752|#111111|#111111|#111111
+Hellas Scaligera|1|#0a2c7a|#ffd200|#0a2c7a|#ffd200
+Cremona Grigiorossa|1|#8a8d8f|#ffffff|#8a8d8f|#c8102e
+AC Pisana|1|#111111|#111111|#111111|#1d4fa0`,
+  fr: `Paris Saint-Gervais|4|#0f1e45|#0f1e45|#0f1e45|#da291c
+Olympique Massilia|3|#ffffff|#ffffff|#ffffff|#2faee0
+Olympique Lugdunum|3|#ffffff|#ffffff|#ffffff|#1d3b8f
+AS Monégasque|3|#e51b22|#ffffff|#e51b22|#ffffff
+LOSC Lillois|2|#d71920|#0f1e45|#d71920|#ffffff
+Racing Lensois|2|#ffd100|#e0001b|#ffd100|#e0001b
+OGC Nissart|2|#d71920|#111111|#111111|#111111
+Stade Rennois|2|#e0001b|#111111|#e0001b|#111111
+Racing Alsacien|2|#009fe3|#ffffff|#009fe3|#ffffff
+FC Nantais|1|#fcd405|#00843d|#fcd405|#00843d
+Toulouse Violette|1|#5e2a84|#ffffff|#5e2a84|#ffffff
+Stade Finistère|1|#e30613|#ffffff|#e30613|#ffffff
+Havre Athletic|1|#86c3ec|#0a2240|#0a2240|#0a2240
+AJ Bourgogne|1|#ffffff|#ffffff|#ffffff|#0a3d91
+SCO Angevin|1|#111111|#ffffff|#111111|#ffffff
+FC Merlus|1|#f47920|#111111|#f47920|#111111
+FC Messin|1|#7d0a2c|#ffffff|#7d0a2c|#ffffff
+Paris Club 1969|1|#0a2240|#ffffff|#0a2240|#ffffff`,
+  nl: `AFC Amstelstad|3|#ffffff|#ffffff|#ffffff|#d2122e
+PSV Lichtstad|3|#ed1c24|#111111|#ed1c24|#ffffff
+SC Maasstad|3|#ed1c24|#111111|#111111|#ffffff
+AZ Alkmaarder|2|#d4001f|#ffffff|#d4001f|#ffffff
+FC Tukkers|2|#e60026|#ffffff|#e60026|#ffffff
+FC Domstad|2|#e30613|#ffffff|#e30613|#ffffff
+SC Friesland|1|#0a3d91|#ffffff|#ffffff|#ffffff
+Sparta Spangen|1|#e30613|#111111|#111111|#ffffff
+NEC Nijmeegs|1|#e30613|#111111|#111111|#009846
+Deventer Eagles|1|#e30613|#ffd200|#e30613|#ffd200
+FC Stad en Ommeland|1|#00843d|#ffffff|#00843d|#ffffff
+Heracles Almelose|1|#ffffff|#111111|#111111|#111111
+Fortuna Limburgia|1|#ffd200|#00843d|#ffd200|#00843d
+PEC Blauvingers|1|#0a3d91|#ffffff|#0a3d91|#ffffff`,
+  pt: `SL Benfiquense|3|#e2001a|#ffffff|#e2001a|#ffffff
+FC Portucale|3|#0a3d91|#ffffff|#0a3d91|#ffffff
+Sporting Lisboeta|3|#00804a|#111111|#00804a|#ffffff
+SC Bracarense|2|#d71920|#ffffff|#d71920|#ffffff
+Vitória Vimaranense|2|#ffffff|#111111|#ffffff|#111111
+FC Famalicense|1|#0a3d91|#ffffff|#ffffff|#ffffff
+Gil Vicentino|1|#e30613|#0a3d91|#e30613|#0a3d91
+Moreira Cónegos|1|#00843d|#ffffff|#00843d|#ffffff
+Rio Ave Vilacondense|1|#00843d|#ffffff|#ffffff|#ffffff
+Casapiano AC|1|#111111|#111111|#111111|#ffffff
+Estoril Canarinho|1|#ffd200|#0a3d91|#ffd200|#0a3d91
+FC Arouquense|1|#ffd200|#0a3d91|#ffd200|#0a3d91`,
+  be: `Club Brugensis|3|#0b4fa1|#111111|#0b4fa1|#111111
+RSC Paars-Wit|2|#4b2a84|#ffffff|#4b2a84|#ffffff
+Union Brabant|2|#ffd700|#1c3f94|#ffd700|#1c3f94
+Standard Mosan|2|#d7132d|#ffffff|#d7132d|#ffffff
+Racing Limburg|2|#1d57a6|#ffffff|#1d57a6|#ffffff
+KAA Buffalo Gent|2|#0a3d91|#ffffff|#0a3d91|#ffffff
+Royal Scheldestad|1|#d7132d|#ffffff|#d7132d|#ffffff
+KV Malinwa|1|#e30613|#ffd200|#e30613|#ffd200
+KVC Kempen|1|#ffd200|#0a3d91|#ffd200|#0a3d91
+Cercle Groenzwart|1|#00843d|#111111|#111111|#111111
+OH Lovanium|1|#ffffff|#00843d|#ffffff|#00843d
+Sporting Zèbres|1|#111111|#ffffff|#111111|#ffffff`,
+  tr: `Galata Aslanları|3|#a90432|#fdb912|#a90432|#fdb912
+Fener Kanaryalar|3|#ffed00|#0a2c7a|#0a2c7a|#0a2c7a
+Beşiktaşlı Kartallar|3|#ffffff|#111111|#111111|#111111
+Trabzon Fırtına|2|#8e1b3a|#1aa3dc|#8e1b3a|#1aa3dc
+İstanbul Başak|2|#f37321|#0a2c5a|#f37321|#0a2c5a
+Göz İzmir|1|#ffd200|#e30613|#ffd200|#e30613
+Samsun Karadeniz|1|#e30613|#ffffff|#e30613|#ffffff
+Kasım Haliç|1|#0a2c5a|#ffffff|#0a2c5a|#ffffff
+Konya Kartalları|1|#00843d|#ffffff|#00843d|#ffffff
+Antalya Akrep|1|#e30613|#ffffff|#e30613|#ffffff
+Alanya Turuncu|1|#f47920|#00843d|#f47920|#00843d
+Rize Atmacalar|1|#00843d|#0a3d91|#00843d|#0a3d91
+Kayseri Yiğidolar|1|#ffd200|#e30613|#ffd200|#e30613
+Gazi Antep FK|1|#e30613|#111111|#e30613|#111111`,
+  br: `Flamenguista Rio|3|#c8102e|#ffffff|#111111|#111111
+Palmeirense SP|3|#006437|#ffffff|#006437|#ffffff
+Corinthiano Paulista|2|#ffffff|#111111|#111111|#111111
+Tricolor Paulista|2|#ffffff|#ffffff|#ffffff|#e30613
+Santista FC|2|#ffffff|#ffffff|#ffffff|#111111
+Gremista Porto Alegre|2|#0d80bf|#111111|#ffffff|#111111
+Tricolor Carioca|2|#8a1538|#ffffff|#ffffff|#00613c
+Galo Mineiro|2|#111111|#111111|#ffffff|#ffffff
+Inter Colorado|2|#e30613|#ffffff|#e30613|#ffffff
+Cruzeirense MG|2|#0a3d91|#ffffff|#ffffff|#ffffff
+Glorioso Botafoguense|2|#111111|#111111|#111111|#ffffff
+Vascaíno Rio|2|#ffffff|#111111|#ffffff|#111111
+Esquadrão Bahiano|1|#ffffff|#0a3d91|#ffffff|#e30613
+Leão Fortalezense|1|#0a3d91|#e30613|#0a3d91|#e30613
+Massa Bruta Bragança|1|#ffffff|#ffffff|#ffffff|#e30613
+Furacão Paranaense|1|#e30613|#111111|#e30613|#111111`,
+  ar: `Boca Xeneize|3|#103f79|#103f79|#103f79|#f3b229
+River Millonario|3|#ffffff|#111111|#ffffff|#e30613
+Racing Académico|2|#6cb4e4|#111111|#ffffff|#ffffff
+Independiente Rojo|2|#e30613|#111111|#e30613|#ffffff
+San Lorenzo Ciclón|2|#1d3b8f|#ffffff|#1d3b8f|#d7132d
+Vélez Fortín|2|#ffffff|#ffffff|#ffffff|#0a3d91
+Talleres Cordobés|2|#0a2c5a|#0a2c5a|#0a2c5a|#ffffff
+Canalla Rosario|2|#0a3d91|#ffd200|#0a3d91|#ffd200
+Leprosos Rosario|2|#e30613|#111111|#111111|#111111
+Estudiantes Pincharrata|1|#e30613|#111111|#e30613|#ffffff
+Granate Lanús|1|#7d0a2c|#ffffff|#7d0a2c|#ffffff
+Globo Huracanense|1|#ffffff|#ffffff|#ffffff|#e30613
+Bichos Colorados|1|#e30613|#ffffff|#e30613|#ffffff
+Pirata Belgrano|1|#6cb4e4|#111111|#6cb4e4|#111111`,
+  at: `FC Salzach|2|#ffffff|#ffffff|#ffffff|#d0103a
+SK Rapide Wien|2|#00843d|#ffffff|#00843d|#ffffff
+SK Sturm Grätz|2|#111111|#ffffff|#111111|#ffffff
+FK Austria Vindobona|2|#5e2b8a|#ffffff|#5e2b8a|#ffffff
+Linzer AK|1|#111111|#111111|#ffffff|#ffffff
+Lavanttal AC|1|#111111|#ffffff|#111111|#f07a1a
+Hartberg Oststeiermark|1|#0a3d91|#ffffff|#0a3d91|#ffffff
+Blauweiß Donau|1|#0a3d91|#ffffff|#ffffff|#ffffff
+WSG Inntal|1|#00843d|#ffffff|#00843d|#ffffff
+Grazer Athletik|1|#e30613|#ffffff|#e30613|#ffffff
+SV Innviertel|1|#00843d|#111111|#00843d|#111111`,
+  ch: `BSC Young Bears Bern|2|#ffd200|#111111|#ffd200|#111111
+FC Basilea|2|#c8102e|#1d3b8f|#1d3b8f|#ffffff
+FC Servetta|2|#8a1538|#ffffff|#8a1538|#ffffff
+FC Zürisee|1|#ffffff|#ffffff|#ffffff|#1d4fa0
+FC Luganese|1|#111111|#111111|#ffffff|#ffffff
+FC St. Gallus|1|#00843d|#ffffff|#00843d|#ffffff
+FC Leuchtenstadt|1|#0a3d91|#ffffff|#0a3d91|#ffffff
+Lausanne Léman|1|#0a3d91|#ffffff|#ffffff|#ffffff
+Grashüpfer Zürich|1|#0a3d91|#ffffff|#0a3d91|#ffffff
+FC Sittensis|1|#ffffff|#ffffff|#ffffff|#e30613
+FC Eulachstadt|1|#e30613|#ffffff|#e30613|#ffffff
+FC Thunersee|1|#e30613|#ffffff|#e30613|#ffffff`,
+  pl: `Legion Warszawa|2|#ffffff|#111111|#111111|#0b8a3b
+Kolejorz Poznań|2|#0a4ea3|#ffffff|#0a4ea3|#ffffff
+Rakowia Częstochowa|2|#c8102e|#1d4fa0|#c8102e|#ffffff
+Biała Gwiazda Kraków|1|#ffffff|#c8102e|#ffffff|#c8102e
+Jagiellonka Białystok|1|#ffd200|#e30613|#ffd200|#e30613
+Pogoń Pomorska|1|#7d0a2c|#0a2c5a|#7d0a2c|#0a2c5a
+Górnik Śląski|1|#ffffff|#0a3d91|#e30613|#0a3d91
+Pasy Kraków|1|#e30613|#ffffff|#e30613|#ffffff
+Biało-Zieloni Gdańsk|1|#00843d|#ffffff|#00843d|#ffffff
+Widzew Łódzki|1|#e30613|#ffffff|#e30613|#ffffff
+Miedziowi Lubin|1|#f47920|#00843d|#f47920|#00843d
+Piastunki Gliwice|1|#0a3d91|#e30613|#0a3d91|#e30613`,
+  hr: `Dinamo Zagrebački|2|#0a3d91|#0a3d91|#0a3d91|#ffffff
+Hajduk Spalato|2|#ffffff|#1d3b8f|#1d3b8f|#e30613
+HNK Fiumana|1|#ffffff|#ffffff|#ffffff|#1d4fa0
+NK Osječki|1|#1d4fa0|#ffffff|#1d4fa0|#ffffff
+Lokomotiva Zagrebačka|1|#0a3d91|#ffffff|#0a3d91|#ffffff
+NK Varaždinac|1|#0a3d91|#ffffff|#ffffff|#ffffff
+NK Istarski|1|#ffd200|#00843d|#ffd200|#00843d
+NK Podravac|1|#0a3d91|#ffffff|#0a3d91|#ffffff
+HNK Turopolje|1|#ffffff|#0a3d91|#ffffff|#0a3d91`,
+  us: `Los Angeles Galaxia|2|#ffffff|#ffffff|#ffffff|#00245d
+LA Black & Gold|2|#111111|#111111|#111111|#c39e6d
+Miami Flamingos|2|#f7b5cd|#111111|#f7b5cd|#111111
+Seattle Sound|2|#5d9741|#236192|#5d9741|#236192
+Columbus Gang|2|#fedd00|#111111|#fedd00|#111111
+Atlanta Union|1|#80000a|#111111|#80000a|#a29061
+New York Skyline|1|#6cace4|#ffffff|#6cace4|#f15524
+Philly Unity|1|#0a2240|#0a2240|#0a2240|#b19b69
+Orlando Lions|1|#633492|#ffffff|#633492|#ffffff
+Cincy Queen City|1|#f05323|#263b80|#f05323|#263b80
+Music City SC|1|#ece83a|#1f1646|#ece83a|#1f1646
+Jersey Red Stags|1|#ffffff|#ffffff|#ffffff|#ed1e36
+Portland Lumber|1|#00482b|#ffffff|#00482b|#d69a00
+Austin Verde|1|#00b140|#111111|#00b140|#111111`,
+  jp: `Kashima Deer|2|#b0002b|#ffffff|#b0002b|#ffffff
+Saitama Reds|2|#e60012|#ffffff|#111111|#111111
+Yokohama Mariners|2|#0a3f94|#ffffff|#e60012|#ffffff
+Kawasaki Frontier|2|#4ca7e6|#111111|#4ca7e6|#111111
+Hiroshima Sanfrecci|2|#50318f|#ffffff|#50318f|#ffffff
+Kobe Vessels|1|#a1002a|#a1002a|#a1002a|#ffffff
+Osaka Gambare|1|#0a3f94|#111111|#0a3f94|#111111
+Nagoya Grampos|1|#e60012|#e60012|#e60012|#f5b400
+Tokyo Blue-Red|1|#0a3d91|#0a3d91|#0a3d91|#e30613
+Cerezo Sakura Osaka|1|#e5007e|#0a2240|#e5007e|#0a2240
+Kashiwa Sun|1|#ffd200|#111111|#ffd200|#111111
+Machida Zelva|1|#0a2240|#0a2240|#0a2240|#c9a227`,
+  ng: `Aba Elephants|1|#6cb4e4|#ffffff|#6cb4e4|#ffffff
+Rivers Union|1|#1d3b8f|#ffffff|#1d3b8f|#ffffff
+Remo Starlets|1|#0a4ea3|#ffffff|#ffffff|#0a4ea3
+Kano Columns|1|#1d4fa0|#ffd200|#1d4fa0|#ffd200
+Enugu Antelopes|1|#e30613|#ffffff|#e30613|#ffffff
+Ibadan Shooting Sky|1|#0a3d91|#ffffff|#0a3d91|#ffffff
+Plateau Unity|1|#ffffff|#0a3d91|#ffffff|#0a3d91
+Kwara Harmony|1|#e30613|#0a3d91|#e30613|#0a3d91`,
 };
-export const CLUBS = Object.entries(RAW).flatMap(([n, list]) => list.map(([name, t, c]) => ({ name, n, t, c })));
+export const CLUBS = Object.entries(RAW).flatMap(([n, txt]) => txt.split('\n').map((l) => { const [name, t, ...c] = l.split('|'); return { name, n, t: +t, c }; }));
 export const hasClub = (name) => CLUBS.some((c) => c.name === name);
 export const club = (name) => CLUBS.find((c) => c.name === name) || CLUBS[0];
 export const leagueOf = (c) => country(c.n).league;
@@ -125,11 +339,15 @@ const PERKS = [
   { perk: 'pass', perkName: 'Passspiel', text: 'Schnellere Pässe, seltener abgefangen' },
   { perk: 'head', perkName: 'Kopfball', text: 'Höher springen, präziser köpfen' },
 ];
-export function academies(cid) {
-  const list = CLUBS.filter((c) => c.n === cid).sort((a, b) => a.t - b.t).slice(0, 3);
-  return list.map((c, i) => ({ id: c.name, club: c.name, name: 'Akademie ' + c.name, ...PERKS[i] }));
+// Drei Akademien gemischt: ein großer, ein mittlerer und ein kleiner Verein des Landes, Stärken zufällig verteilt
+export function academies(cid, rnd = Math.random) {
+  const all = CLUBS.filter((c) => c.n === cid).sort((a, b) => b.t - a.t), n = all.length, pick = (from, to) => all[from + Math.floor(rnd() * Math.max(1, to - from))];
+  const big = pick(0, Math.max(1, Math.ceil(n * 0.25))), mid = pick(Math.ceil(n * 0.3), Math.ceil(n * 0.65)), small = pick(Math.ceil(n * 0.65), n);
+  const list = [...new Set([big, mid, small])]; while (list.length < 3) { const c = all[Math.floor(rnd() * n)]; if (!list.includes(c)) list.push(c); }
+  const perks = PERKS.slice().sort(() => rnd() - 0.5);
+  return list.map((c, i) => ({ id: c.name, club: c.name, name: 'Akademie ' + c.name, ...perks[i] }));
 }
-export const academy = (pro) => academies(pro.country).find((a) => a.id === pro.academy) || { id: pro.academy, club: pro.club, name: 'Akademie', ...(PERKS.find((p) => p.perk === pro.perk) || PERKS[0]) };
+export const academy = (pro) => ({ id: pro.academy, club: pro.academy, name: 'Akademie ' + pro.academy, ...(PERKS.find((p) => p.perk === pro.perk) || PERKS[0]) });
 
 export const SEASON_LEN = 15;
 export const seasonOf = (n) => Math.floor((n - 1) / SEASON_LEN) + 1;
@@ -155,3 +373,53 @@ export function offers(cur, tierUp, rnd = Math.random) {
   while (out.length < 3 && home.length) out.push(pick(home));
   return out;
 }
+
+/* ---------- Wappen: eigene Entwürfe im Stil des jeweiligen Vereins (Form, Farben, Muster, Sterne) ---------- */
+// Form: r rund, s Schild, o oval, d Raute, b Kreis mit Ring, w Wappenschild breit · Muster: p uni, v Längsstreifen, h Hälften, x Schärpe, q quer, c Kreuz, k Ring
+const STYLE = {
+  'FC Bavaria München': 'b:v:4', 'Borussia Dortmünd': 'r:p:0', 'SV Leverhausen 04': 'b:h:0', 'Rasen Leipzach': 'b:p:0', 'VfB Stuttburg': 's:q:0', 'Eintracht Frankenfurt': 'r:p:0', 'Werder Bremhaven': 'd:p:0',
+  'Borussia Mönchenbach': 'd:p:5', 'Schalker Knappen 04': 'r:k:0', 'SV Hammaburg': 'd:h:0', '1. FC Kölle': 's:p:0', 'Union Köpenick': 's:x:0', 'FC St. Paulsburg': 's:p:0',
+  'Manchester Citizens': 'r:k:0', 'Merseyside Reds': 's:p:0', 'North London Gunners': 's:p:0', 'Manchester Devils': 's:h:0', 'Stamford Blues': 'r:p:0', 'Tottenham Cockerels': 's:p:0', 'Tyneside Magpies': 'r:v:0', 'Aston Villans': 's:v:0',
+  'Real Madrileño': 'r:x:0', 'FC Barcino': 'w:v:0', 'Atlético Manzanares': 's:v:0', 'Athletic Bilbaíno': 's:v:0', 'Valencia Turia': 's:p:0', 'FC Hispalense': 's:h:0', 'Real Bética': 'r:v:0',
+  'Juventina Torino': 'o:v:3', 'Inter Meneghina': 'r:k:2', 'AC Milanello': 'o:v:1', 'SSC Partenope': 'r:p:0', 'AS Romulea': 's:h:0', 'SS Laziale': 's:p:0', 'AC Fiorentia': 'd:p:0', 'Parma Crociata': 's:c:0',
+  'Paris Saint-Gervais': 'r:v:0', 'Olympique Massilia': 's:p:1', 'Olympique Lugdunum': 'w:x:0', 'AS Monégasque': 'r:x:0', 'Racing Lensois': 's:h:0',
+  'AFC Amstelstad': 'r:p:4', 'PSV Lichtstad': 's:v:0', 'SC Maasstad': 'r:h:0', 'SL Benfiquense': 'r:k:0', 'FC Portucale': 's:h:0', 'Sporting Lisboeta': 'r:q:0',
+  'Galata Aslanları': 'r:h:4', 'Fener Kanaryalar': 'r:v:5', 'Beşiktaşlı Kartallar': 'r:v:3', 'Club Brugensis': 's:v:0', 'RSC Paars-Wit': 'r:p:0',
+  'Flamenguista Rio': 'r:q:1', 'Palmeirense SP': 'r:p:4', 'Corinthiano Paulista': 'r:k:2', 'Tricolor Paulista': 's:q:5', 'Santista FC': 's:v:3', 'Boca Xeneize': 'o:q:4', 'River Millonario': 's:x:4',
+  'Legion Warszawa': 's:h:0', 'Dinamo Zagrebački': 'r:k:0', 'Hajduk Spalato': 's:c:0', 'BSC Young Bears Bern': 'r:p:0', 'FC Basilea': 'w:h:0', 'FC Salzach': 'r:p:0', 'SK Rapide Wien': 'r:k:0',
+};
+const hash = (s) => { let h = 2166136261; for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; };
+const lum = (c) => { const n = parseInt(c.slice(1), 16); return (0.3 * ((n >> 16) & 255) + 0.59 * ((n >> 8) & 255) + 0.11 * (n & 255)) / 255; };
+const SKIP = /^(FC|SC|SV|AC|AS|SS|SSC|US|CA|CF|RCD|RSC|KAA|KV|KVC|OH|OGC|LOSC|AFC|AZ|PSV|NEC|PEC|SL|AJ|SCO|SK|FK|FSV|TSG|VfB|VfL|BSC|HNK|NK|LA|\d+\.?)$/;
+export function crestSVG(c) {
+  const h = hash(c.name), st = (STYLE[c.name] || `${'rsodbw'[h % 6]}:${'pvhxqp'[(h >> 3) % 6]}:${c.t >= 3 && h % 3 === 0 ? (h >> 5) % 4 + 1 : 0}`).split(':');
+  const [shape, pat, starsS] = st, stars = +starsS;
+  let a = c.c[0], b = c.c[3]; if (Math.abs(lum(a) - lum(b)) < 0.25) b = lum(a) > 0.5 ? '#111111' : '#ffffff';
+  const gold = c.t >= 4 ? '#e5b53a' : '#ffffff';
+  const P = { r: 'M50 8a42 42 0 1 1 0 84a42 42 0 1 1 0-84z', b: 'M50 8a42 42 0 1 1 0 84a42 42 0 1 1 0-84z', o: 'M50 6c24 0 38 20 38 44s-14 44-38 44-38-20-38-44 14-44 38-44z',
+    s: 'M14 12h72v38c0 24-18 38-36 44-18-6-36-20-36-44z', w: 'M10 14h80v30c0 28-22 42-40 48-18-6-40-20-40-48z', d: 'M50 6l42 44-42 44-42-44z' }[shape] || '';
+  const words = c.name.replace(/[&.]/g, ' ').split(/\s+/).filter((w) => w && !SKIP.test(w) && !/^\d+$/.test(w));
+  const mono = (words.length > 1 ? words.slice(0, 3).map((w) => w[0]).join('') : (words[0] || c.name).slice(0, 3)).toUpperCase();
+  let fill = `<rect width="100" height="100" fill="${a}"/>`;
+  if (pat === 'v') for (let i = 0; i < 7; i++) if (i % 2) fill += `<rect x="${i * 100 / 7}" width="${100 / 7}" height="100" fill="${b}"/>`;
+  if (pat === 'h') fill += `<rect x="50" width="50" height="100" fill="${b}"/>`;
+  if (pat === 'x') fill += `<path d="M-10 20L20-10 110 80 80 110z" fill="${b}"/>`;
+  if (pat === 'q') fill += `<rect y="40" width="100" height="20" fill="${b}"/>`;
+  if (pat === 'c') fill += `<rect x="42" width="16" height="100" fill="${b}"/><rect y="38" width="100" height="16" fill="${b}"/>`;
+  const ring = shape === 'b' || pat === 'k';
+  const disc = ring ? `<circle cx="50" cy="50" r="27" fill="${b}"/><circle cx="50" cy="50" r="23" fill="${a}"/>` : '';
+  const dark = lum(a) < lum(b) ? a : b, light = dark === a ? b : a, fs = mono.length > 2 ? 22 : 28, ty = shape === 's' || shape === 'w' ? 56 : 59;
+  let band = '', txtCol;
+  if (ring) txtCol = b;
+  else if (pat === 'p') txtCol = lum(a) > 0.55 ? (lum(b) < 0.5 ? b : '#111111') : (lum(b) > 0.5 ? b : '#ffffff');
+  else if (pat === 'q') txtCol = lum(b) > 0.55 ? '#111111' : '#ffffff';
+  else { band = `<rect x="12" y="${ty - fs * 0.85}" width="76" height="${fs * 1.15}" rx="4" fill="${lum(dark) < 0.55 ? dark : '#111111'}" stroke="${light}" stroke-width="1.5"/>`; txtCol = '#ffffff'; }
+  const label = `${band}<text x="50" y="${ty}" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="${fs}" fill="${txtCol}">${mono.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</text>`;
+  let starG = ''; for (let i = 0; i < stars; i++) { const x = 50 + (i - (stars - 1) / 2) * 11; starG += star(x, 4.5, 4.2, '#f5c518'); }
+  const year = (c.name.match(/\d{2,4}/) || [''])[0];
+  const yr = year ? `<text x="50" y="${shape === 'd' ? 80 : 84}" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="9" fill="${txtCol}">${year}</text>` : '';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 ${stars ? -6 : 0} 100 ${stars ? 106 : 100}"><defs><clipPath id="k"><path d="${P}"/></clipPath></defs>` +
+    `<path d="${P}" fill="${gold}" transform="translate(50 50) scale(1.1) translate(-50 -50)"/><g clip-path="url(#k)">${fill}${disc}</g>` +
+    `<path d="${P}" fill="none" stroke="${b}" stroke-width="3"/>${label}${yr}${starG}</svg>`;
+}
+export const crestCSS = (c) => `url('data:image/svg+xml,${encodeURIComponent(crestSVG(c))}') center/contain no-repeat`;
