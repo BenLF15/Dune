@@ -188,7 +188,13 @@ export function makePlayer(o = {}) {
     // Pass abgefangen: Bein in den Passweg
     block(t) { const a = Math.sin(seg(t, 0, 0.45) * Math.PI); T.hLx = 0.9 * a; T.kL = 0.25; T.hLz = 0.35 * a; T.kR = 0.5 * a; T.by = -0.1 * a; T.tx = 0.25 * a; T.sLz = 0.7 * a; T.sRz = 0.7 * a; },
     sad(t) { T.sLx = -2.5; T.sRx = -2.5; T.sLz = 0.55; T.sRz = 0.55; T.eL = 2.3; T.eR = 2.3; T.tx = 0.25 + Math.sin(t) * 0.03; T.hx = 0.3; T.kL = 0.12; T.kR = 0.12; },
-    slide(t) { const a = seg(t, 0, 0.2); T.by = -0.45 * a; T.bp = -0.5 * a; T.kL = 2.2 * a; T.kR = 2.2 * a; T.hLx = -0.2; T.hRx = -0.2; T.sLz = 1.3; T.sRz = 1.3; T.sLx = -0.6; T.sRx = -0.6; T.tx = -0.4; },
+    // Grätsche: auf die Hüfte fallen lassen, Führungsbein gestreckt zum Ball, hinteres Bein angewinkelt, eine Hand stützt
+    slide(t) { const a = sm(seg(t, 0, 0.16)), r = sm(seg(t, 0.78, 1.15)), w = a * (1 - r), s = this.side || 1;
+      T.bp = -1.0 * w; T.by = -0.34 * w; T.br = 0.32 * s * w; T.tw = -0.25 * s * w;
+      T.hRx = 0.55 * w; T.kR = 0.05; T.aR = 0.35 * w; T.hRz = 0.05;
+      T.hLx = -0.15 * w; T.kL = 1.7 * w; T.hLz = 0.35 * w; T.aL = -0.3 * w;
+      T.tx = 0.55 * w; T.hx = 0.35 * w;
+      T.sLx = 0.85 * w; T.sLz = 0.3 * w; T.eL = 0.1; T.sRx = -0.5 * w; T.sRz = 0.9 * w; T.eR = 0.5 + 0.3 * w; },
   };
   if (o.keeper) { AL.hand.material = M.glove; AR.hand.material = M.glove; AL.hand.scale.setScalar(1.6); AR.hand.scale.setScalar(1.6); }
   P.setLook(o.look || { hair: 'kurz', hairCol: '#2a1d14', skin: '#e0ac80', boots: '#141414' }, o.kit || ['#1f4fd8', '#ffffff', '#1f4fd8', '#ffffff']);

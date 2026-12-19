@@ -24,16 +24,16 @@ if (S.pro && !hasClub(S.pro.club)) {
 }
 for (const c of CATS) if (!S.owned[c[0]]) S.owned[c[0]] = ITEMS[c[0]].filter((i) => i.p === 0).map((i) => i.id);
 // alte App-Caches (frühere Versionen und Projekte) entfernen
-if ('caches' in self) caches.keys().then((ks) => ks.filter((k) => k !== 'flutlicht-v11').forEach((k) => caches.delete(k))).catch(() => {});
+if ('caches' in self) caches.keys().then((ks) => ks.filter((k) => k !== 'flutlicht-v12').forEach((k) => caches.delete(k))).catch(() => {});
 
 const game = createGame($('#gl'), $('#trail'), {
   onResult, onTouch: () => hideHint(), locker: renderLocker,
   onBanner: (t) => banner(t, 'sub'),
   onPossession: (p) => { $('#meter').classList.toggle('on', p === 1); if (p !== 1) $('#meter i').style.width = '0'; if (p === 0) setTimeout(tutorial, 350); },
   onOppHold: (v) => { $('#meter i').style.width = Math.min(100, v * 100) + '%'; },
-  onStar: (k) => { if (!R) return; if (k === 'mate') R.starMate = true; else R.starBonus = true; renderStarObj(); banner(k === 'mate' ? 'Stern geholt!' : 'Bonusstern!', 'sub'); },
-  onPause: (on) => $('#pauseCue').classList.toggle('on', on),
-  onLook: (on) => { $('#pauseCue').classList.toggle('look', on); if (on) hideHint(); },
+  onStar: (k) => { if (!R) return; if (k === 'mate') R.starMate = true; else R.starBonus = true; renderStarObj(); $('#obj').classList.add('gone'); $('#starObj').classList.remove('gone'); clearTimeout(infoT); infoT = setTimeout(() => $('#starObj').classList.add('gone'), 1800); banner(k === 'mate' ? 'Stern geholt!' : 'Bonusstern!', 'sub'); },
+  onPause: () => {},
+  onLook: (on) => { $('#pauseCue').classList.toggle('on', on); if (on) hideHint(); },
   onHeadWindow: (on) => { $('#headCue').classList.toggle('on', on); if (on) { hideHint(); vib(20); } },
 });
 
@@ -128,11 +128,13 @@ function loadScene() {
   const sit = R.L.scenes[R.sc]; R.busy = false;
   const acad = academy(S.pro);
   game.play(sit, { look: S.look, kit: R.kit, oppKit: R.oppKit, number: S.pro.number, name: S.pro.name, captain: S.pro.captain && R.L.type !== 'land', perk: acad && acad.perk, attr: Object.fromEntries(ATTR.map(([k]) => [k, (S.pro.attr[k] - ATTR_MIN) / (ATTR_MAX - ATTR_MIN)])) });
-  renderStarObj();
+  renderStarObj(); flashInfo(2600);
   if (R.L.match) banner(`Chance ${R.sc + 1} von ${R.L.scenes.length}`, 'sub');
   setTimeout(tutorial, 700);
 }
 // Sterne: 1 = Level geschafft, 2 = Sternspieler angespielt, 3 = zusätzlich Stern im Tor getroffen bzw. Pass durch den Feldstern
+let infoT = 0;
+function flashInfo(ms) { $$('#obj,#starObj').forEach((e) => e.classList.remove('gone')); clearTimeout(infoT); infoT = setTimeout(() => $$('#obj,#starObj').forEach((e) => e.classList.add('gone')), ms); }
 function renderStarObj() {
   const sc = R.L.scenes[Math.min(R.sc, R.L.scenes.length - 1)], b = sc.star ? sc.star.bonus : 'goal';
   $('#starObj').innerHTML = [['Sieg', R.L.match ? 'Spiel gewinnen' : 'Level schaffen', false], ['mate', 'Sternspieler anspielen', R.starMate], ['bonus', b === 'goal' ? 'Stern im Tor treffen' : 'Pass durch den Feldstern', R.starBonus]]
