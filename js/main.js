@@ -8,7 +8,7 @@ import { S, save, reset, ITEMS, CATS, RAR, owns, totalStars, find, newPro, ATTR,
 import { initAudio, sfx, vib, setSound } from './audio.js';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const ico = (id) => `<svg class="i"><use href="#${id}"/></svg>`;
+const ico = (id) => `<svg class="i"><use href="#i-${id}"/></svg>`;
 const fmt = (n) => n.toLocaleString('de-DE');
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
@@ -24,7 +24,7 @@ if (S.pro && !hasClub(S.pro.club)) {
 }
 for (const c of CATS) if (!S.owned[c[0]]) S.owned[c[0]] = ITEMS[c[0]].filter((i) => i.p === 0).map((i) => i.id);
 // alte App-Caches (frühere Versionen und Projekte) entfernen
-if ('caches' in self) caches.keys().then((ks) => ks.filter((k) => k !== 'flutlicht-v16').forEach((k) => caches.delete(k))).catch(() => {});
+if ('caches' in self) caches.keys().then((ks) => ks.filter((k) => k !== 'flutlicht-v17').forEach((k) => caches.delete(k))).catch(() => {});
 
 const game = createGame($('#gl'), $('#trail'), {
   onResult, onTouch: () => hideHint(), locker: renderLocker,
@@ -126,6 +126,7 @@ function start(n) {
   loadScene(); updScore();
 }
 function loadScene() {
+  closeRewind();
   const sit = R.L.scenes[R.sc]; R.busy = false; R.rewound = false;
   const acad = academy(S.pro);
   game.play(sit, { look: S.look, kit: R.kit, oppKit: R.oppKit, number: S.pro.number, name: S.pro.name, captain: S.pro.captain && R.L.type !== 'land', perk: acad && acad.perk, attr: Object.fromEntries(ATTR.map(([k]) => [k, (S.pro.attr[k] - ATTR_MIN) / (ATTR_MAX - ATTR_MIN)])) });
@@ -154,13 +155,18 @@ function onResult(r) {
   settle(r);
 }
 // Zurückspulen: einmal pro Versuch zur letzten Entscheidung am Ball zurück
-let rwT = 0;
+let rwT = 0, rwDone = null;
+function closeRewind() { clearTimeout(rwT); rwDone = null; const el = $('#rewind'); el.classList.remove('on', 'hold'); el.onclick = null; }
+function holdRewind(on) { // Pausemenü hält den Countdown an
+  if (!rwDone) return; const el = $('#rewind'); el.classList.toggle('hold', on);
+  if (on) clearTimeout(rwT); else { el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); const d = rwDone; rwT = setTimeout(() => d(false), 3200); }
+}
 function offerRewind(r) {
   const el = $('#rewind'); el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
-  const done = (use) => { clearTimeout(rwT); el.classList.remove('on'); el.onclick = null; $('#rwX').onclick = null;
+  const done = (use) => { if (!rwDone) return; closeRewind();
     if (use && game.rewind()) { R.rewound = true; R.busy = false; R.starMate = game.st.starGot.mate; R.starBonus = game.st.starGot.bonus; renderStarObj(); sfx.click(); }
     else settle(r); };
-  el.onclick = (e) => { e.stopPropagation(); done(e.target.closest('#rwX') ? false : true); };
+  rwDone = done; el.onclick = (e) => { e.stopPropagation(); done(e.target.closest('#rwX') ? false : true); };
   rwT = setTimeout(() => done(false), 3200);
 }
 function settle(r) {
@@ -219,10 +225,10 @@ $('#rNext').onclick = () => { sfx.click(); modal('#res', false); show('home'); }
 $('#rAgain').onclick = () => { sfx.click(); modal('#res', false); start(R.n); }; // Level wiederholen, z. B. für mehr Sterne
 $('#rRetry').onclick = () => { sfx.click(); modal('#res', false); start(R.n); };
 $('#rHome').onclick = () => { sfx.click(); modal('#res', false); show('home'); };
-$('#hudBack').onclick = () => { sfx.click(); modal('#pause', true); game.pause(true); };
-$('#pGo').onclick = () => { modal('#pause', false); game.pause(false); };
-$('#pRe').onclick = () => { modal('#pause', false); game.pause(false); start(R.n); };
-$('#pHome').onclick = () => { modal('#pause', false); game.pause(false); show('home'); };
+$('#hudBack').onclick = () => { sfx.click(); modal('#pause', true); game.pause(true); holdRewind(true); };
+$('#pGo').onclick = () => { modal('#pause', false); game.pause(false); holdRewind(false); };
+$('#pRe').onclick = () => { modal('#pause', false); game.pause(false); closeRewind(); start(R.n); };
+$('#pHome').onclick = () => { modal('#pause', false); game.pause(false); closeRewind(); show('home'); };
 
 let bT = 0;
 function banner(t, cls) { const b = $('#banner'); b.className = ''; void b.offsetWidth; b.textContent = t; b.className = 'on ' + cls; clearTimeout(bT); bT = setTimeout(() => (b.className = ''), cls === 'sub' ? 1300 : 1900); }

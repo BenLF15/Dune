@@ -331,3 +331,4 @@ body.ready #boot{opacity:0;pointer-events:none}
 #rewind.on>i{animation:rwbar 3.2s linear forwards}
 @keyframes rwbar{to{transform:scaleX(0)}}
 #rwX{position:absolute;top:4px;right:8px;background:none;border:0;color:rgba(255,255,255,.6);font-size:22px;line-height:1;padding:4px}
+#rewind.hold>i{animation-play-state:paused}
