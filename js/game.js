@@ -174,10 +174,16 @@ export function createGame(canvas, trail, hooks) {
     snapCam();
   }
   /* ---------- Sterne: Sternspieler, Stern im Tor, Stern auf dem Feld ---------- */
-  const starTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.shadowColor = '#ffd23f'; g.shadowBlur = 18; g.fillStyle = '#ffd23f'; g.strokeStyle = '#fff6c9'; g.lineWidth = 5; g.beginPath();
-    for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 22 : 50; g.lineTo(64 + Math.cos(a) * r, 64 + Math.sin(a) * r); } g.closePath(); g.fill(); g.stroke(); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
-  const starSpr = (sz) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: starTex, transparent: true, depthTest: false })); m.scale.set(sz, sz, 1); m.renderOrder = 5; m.visible = false; scene.add(m); return m; };
-  const sOver = starSpr(0.55), sGoal = starSpr(0.75), sField = starSpr(0.9), sFieldRing = ring('#ffd23f', 1.3, 1.5);
+  // 3D-Sterne: goldener, abgeschrägter Körper mit weichem Leuchten dahinter
+  const starGeo = (() => { const sh = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 0.21 : 0.5; i ? sh.lineTo(Math.cos(a) * r, Math.sin(a) * r) : sh.moveTo(Math.cos(a) * r, Math.sin(a) * r); } sh.closePath();
+    const g = new THREE.ExtrudeGeometry(sh, { depth: 0.12, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.045, bevelSegments: 2 }); g.center(); g.computeVertexNormals(); return g; })();
+  const starGlowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,214,80,.9)'); gr.addColorStop(0.4, 'rgba(255,190,40,.35)'); gr.addColorStop(1, 'rgba(255,190,40,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const starSpr = (sz) => {
+    const m = new THREE.Mesh(starGeo, new THREE.MeshStandardMaterial({ color: '#ffd23a', emissive: '#d99a00', emissiveIntensity: 1.05, metalness: 0.45, roughness: 0.3, transparent: true }));
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: starGlowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.6 })); glow.scale.setScalar(2.1); glow.renderOrder = 4; m.add(glow); m.userData.glow = glow;
+    m.castShadow = true; m.scale.setScalar(sz); m.renderOrder = 5; m.visible = false; scene.add(m); return m;
+  };
+  const sOver = starSpr(0.7), sGoal = starSpr(0.95), sField = starSpr(1.05), sFieldRing = ring('#ffd23f', 1.3, 1.5);
   const starFx = [];
   function setupStars(cfg, mateEnts) {
     st.star = cfg || null; st.starGot = { mate: false, bonus: false }; st.starEnt = null; [sOver, sGoal, sField, sFieldRing].forEach((m) => { m.visible = false; m.material.opacity = 1; });
@@ -192,9 +198,11 @@ export function createGame(canvas, trail, hooks) {
     sfx.coin(); vib(25); H('onStar', k);
   }
   function starsFrame(dt) {
-    if (st.starEnt && sOver.visible && !st.starGot.mate) sOver.position.set(st.starEnt.pos.x, 2.35 + Math.sin(st.t * 4) * 0.08, st.starEnt.pos.z);
-    sGoal.material.rotation = Math.sin(st.t * 2) * 0.2; sField.position.y = 0.7 + Math.sin(st.t * 3) * 0.12;
-    for (let i = starFx.length - 1; i >= 0; i--) { const f = starFx[i]; f.t += dt; f.m.scale.setScalar(0.6 + f.t * 3); f.m.material.opacity = Math.max(0, 1 - f.t * 2.2); if (f.t > 0.5) { f.m.visible = false; f.m.material.opacity = 1; f.m.scale.setScalar(f.m === sOver ? 0.55 : f.m === sGoal ? 0.75 : 0.9); starFx.splice(i, 1); } }
+    if (st.starEnt && sOver.visible && !st.starGot.mate) sOver.position.set(st.starEnt.pos.x, 2.45 + Math.sin(st.t * 4) * 0.08, st.starEnt.pos.z);
+    sOver.rotation.y = st.t * 2.4; sField.rotation.y = st.t * 1.8; sGoal.rotation.set(Math.sin(st.t * 1.6) * 0.12, Math.sin(st.t * 2) * 0.6, Math.sin(st.t * 1.3) * 0.08); // drehen, im Tor nur pendeln
+    sField.position.y = 0.7 + Math.sin(st.t * 3) * 0.12;
+    [sOver, sGoal, sField].forEach((m) => { m.userData.glow.material.opacity = 0.6 * m.material.opacity; });
+    for (let i = starFx.length - 1; i >= 0; i--) { const f = starFx[i]; f.t += dt; f.m.scale.setScalar(0.8 + f.t * 3); f.m.material.opacity = Math.max(0, 1 - f.t * 2.2); if (f.t > 0.5) { f.m.visible = false; f.m.material.opacity = 1; f.m.scale.setScalar(f.m === sOver ? 0.7 : f.m === sGoal ? 0.95 : 1.05); starFx.splice(i, 1); } }
   }
   // Auf 11 gegen 11 auffüllen: Grundordnung 4-4-2, Lücken nach den Szenenspielern
   function fillTeams(b, opt) {
