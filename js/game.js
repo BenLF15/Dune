@@ -256,7 +256,7 @@ export function createGame(canvas, trail, hooks) {
     }
     const l = path[path.length - 1]; if (Math.hypot(e.clientX - l.x, e.clientY - l.y) > 4) path.push({ x: e.clientX, y: e.clientY, t: performance.now() }); drawTrail(); });
   let lastTap = 0;
-  canvas.addEventListener('pointerup', (ev) => { clearTimeout(holdT); if (st.look) return endLook(); if (!moved) { H('onLook', false); if (path && st.paused && ev.timeStamp - downT < 250) { if (ev.timeStamp - lastTap < 330) { lastTap = 0; path = null; return trick('step'); } lastTap = ev.timeStamp; } } if (!path) return; const p = path; path = null; trailA = 1; aimRing.visible = false; if (p.length >= 3 && canAim()) release(p); });
+  canvas.addEventListener('pointerup', (ev) => { clearTimeout(holdT); if (st.look) return endLook(); if (!moved) { H('onLook', false); if (path && st.paused && ev.timeStamp - downT < 250) {  } } if (!path) return; const p = path; path = null; trailA = 1; aimRing.visible = false; if (p.length >= 3 && canAim()) release(p); });
   canvas.addEventListener('pointercancel', () => { clearTimeout(holdT); endLook(); path = null; trailA = 1; aimRing.visible = false; });
   function drawTrail() {
     ctx.clearRect(0, 0, trail.width, trail.height); trail.style.opacity = 1; if (!path || path.length < 2) return; const k = trail.width / innerWidth;
@@ -279,26 +279,26 @@ export function createGame(canvas, trail, hooks) {
     if (st.head) { st.head.aim = V(clamp(tg.x, -5, 5), clamp(tg.y, 0.15, 3.2), 0); sfx.click(); H('onHeadWindow', false); return; }
     const m = mateAt(b.x, b.y);
     if (m) return pass(ball.owner, m);
-    if (len < 190 && Math.abs(dx) > Math.abs(dy) * 1.4) return trick('cut', dx > 0 ? 1 : -1);
-    if (dy > 40 && len < 220) return trick('drag');
     if (dy > -30) return;
     if (speed < 0.4 && len > 110 && !st.setPiece) return chip(ball.owner, V(tg.x, 0, 0));
     shoot(ball.owner, V(tg.x + curve * 0.3, clamp(tg.y, 0.05, 6), 0), curve, clamp(speed, 0.4, 4));
   }
 
-  /* ---------- Tricks (nur wenn das Spiel steht) ---------- */
-  // Übersteiger: Doppeltipp. Haken: kurz seitlich wischen. Zurückziehen: kurz nach unten wischen.
-  function trick(kind, sx = 1) {
-    const e = ball.owner; if (!e || !st.paused || st.pend) return;
-    const f = V(Math.sin(e.face), 0, Math.cos(e.face)), r = V(-f.z, 0, f.x), o = closest(e.pos, opps());
+  /* ---------- Tricks: die Spieler machen sie selbst, selten und nur unter Druck ---------- */
+  function trick(e, kind) {
+    if (!e || ball.owner !== e || e.trick || e.P.busy() || st.setPiece) return false;
+    const f = V(Math.sin(e.face), 0, Math.cos(e.face)), r = V(-f.z, 0, f.x), foes = e.team === 0 ? opps() : mates(), o = closest(e.pos, foes);
+    const away = o && o.pos.clone().sub(e.pos).dot(r) > 0 ? -1 : 1;
+    kind = kind || ['step', 'cut', 'cut', 'drag'][(Math.random() * 4) | 0];
     let dir, v, T, anim, name;
-    if (kind === 'step') { const side = o && (o.pos.clone().sub(e.pos).dot(r) > 0) ? -1 : 1; dir = f.clone().multiplyScalar(0.8).addScaledVector(r, side * 0.6).normalize(); v = 5.2; T = 0.75; anim = ['stepover', { side: -side }]; name = 'Übersteiger'; }
-    else if (kind === 'cut') { dir = r.clone().multiplyScalar(sx).addScaledVector(f, 0.25).normalize(); v = 4.6; T = 0.6; anim = ['stepover', { side: sx }]; name = 'Haken'; }
+    if (kind === 'step') { dir = f.clone().multiplyScalar(0.8).addScaledVector(r, away * 0.6).normalize(); v = 5.2; T = 0.75; anim = ['stepover', { side: -away }]; name = 'Übersteiger'; }
+    else if (kind === 'cut') { dir = r.clone().multiplyScalar(away).addScaledVector(f, 0.25).normalize(); v = 4.6; T = 0.6; anim = ['stepover', { side: away }]; name = 'Haken'; }
     else { dir = f.clone().negate(); v = 3.2; T = 0.6; anim = ['dragback', {}]; name = 'Zurückgezogen'; }
     e.P.act(...anim); e.trick = { dir, v, until: st.clock + T, face: e.face };
-    st.pend = { e, at: st.clock + T, fn: () => { e.trick = null; e.vel.set(0, 0, 0); } };
-    if (o && o.pos.distanceTo(e.pos) < 4.5 && kind !== 'drag' && Math.random() < 0.55 + A.spd * 0.3) sched(0.25, () => { o.P.act('stumble'); o.vel.multiplyScalar(0.3); });
-    H('onBanner', name); sfx.pass(); vib(15);
+    if (e.team === 0) st.pend = { e, at: st.clock + T, fn: () => { e.trick = null; e.vel.set(0, 0, 0); } };
+    else sched(T, () => { e.trick = null; });
+    if (o && o.pos.distanceTo(e.pos) < 4.5 && kind !== 'drag' && Math.random() < (e.team === 0 ? 0.55 + A.spd * 0.3 : 0.5)) sched(0.25, () => { o.P.act('stumble'); o.vel.multiplyScalar(0.3); });
+    H('onBanner', name); sfx.pass(); return true;
   }
 
   /* ---------- Aktionen ---------- */
@@ -374,9 +374,10 @@ export function createGame(canvas, trail, hooks) {
     if (ball.shot && ball.last && ball.last.team === 0 && e.team === 1 && !e.gk) H('onBanner', e.wall ? 'Geblockt' : 'Abgefangen');
     if (ball.last && ball.last.team === 0 && e.team === 0 && e !== ball.last) st.assist = ball.last;
     if (st.starEnt === e && ball.last && ball.last.team === 0 && ball.last !== e) gotStar('mate');
-    ball.owner = e; ball.recv = 0.22; ball.nudge = null; ball.vel.set(0, 0, 0); ball.spinT = 0; ball.shot = false; st.head = null; st.receiver = null; st.oppHold = 0; st.press = 0;
+    ball.owner = e; e.tricked = false; ball.recv = 0.22; ball.nudge = null; ball.vel.set(0, 0, 0); ball.spinT = 0; ball.shot = false; st.head = null; st.receiver = null; st.oppHold = 0; st.press = 0;
     e.vel.multiplyScalar(0.3); setPoss(e.team);
     if (e.gk) return end('save', 'Torwart hält');
+    if (!e.ownGk && st.phase === 'play' && !st.setPiece) { const o = closest(e.pos, e.team === 0 ? opps() : mates()); if (o && o.pos.distanceTo(e.pos) < 2.4 && Math.random() < 0.15) trick(e); }
   }
   function keeperRead(target, T) {
     const k = st.keeper; if (!k) return; const sk = k.skill, err = (1 - sk) * 1.5;
@@ -487,6 +488,7 @@ export function createGame(canvas, trail, hooks) {
       H('onPress', st.press / 0.55);
     } else if (own.team === 1) {
       st.oppHold += dt; H('onOppHold', st.oppHold / 4);
+      { const c0 = closest(own.pos, mates()); if (c0 && !own.tricked && c0.pos.distanceTo(own.pos) < 2.6 && !st.tackle && Math.random() < dt * 0.12) own.tricked = trick(own); }
       const c = closest(own.pos, mates().filter((m) => !m.P.busy())), dist = c ? c.pos.distanceTo(own.pos) : 99;
       const slide = dist > 1.5 && dist < 3.2, poke = dist < 1.3;
       if (c && (slide || poke) && !st.tackle && Math.random() < dt * (slide ? 1.6 : 2.4)) {
