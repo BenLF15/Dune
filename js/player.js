@@ -78,7 +78,7 @@ export function makePlayer(o = {}) {
 
   const C = zero(), T = zero();
   const P = {
-    root, body, M, keeper: !!o.keeper, t: Math.random() * 10, state: 'loco', st: 0, dur: 0, speed: 0, phase: Math.random() * 6, accel: 0, lastV: 0,
+    root, body, M, keeper: !!o.keeper, t: Math.random() * 10, state: 'loco', st: 0, dur: 0, speed: 0, phase: Math.random() * 6, seed: Math.random() * 6, lookYaw: 0, accel: 0, lastV: 0,
     side: 1, height: 0, lookAt: null, ready: 0, kickFoot: 1,
     hands: [AL.hand, AR.hand], headObj: head,
     setLook(look, kit) {
@@ -125,8 +125,17 @@ export function makePlayer(o = {}) {
       T.tx = 0.06 * w + 0.16 * s + Math.max(-0.15, Math.min(0.2, this.accel * 0.03));
       T.tw = 0.12 * A * sL; T.ty = -0.14 * A * sL; T.br = 0.025 * w * Math.sin(p) + Math.max(-0.22, Math.min(0.22, -(this.turn || 0) * 0.06 * Math.min(1, v / 4)));
       T.tz = idle * Math.sin(this.t * 0.7) * 0.02;
+      // Lebendiger: Kopf und Oberkörper folgen dem Ball, Hüfte pendelt beim Laufen, im Stand Gewicht verlagern und atmen
+      const ly = this.lookYaw || 0, sd = this.seed;
+      T.hy = ly * 0.7; T.ty += ly * (0.28 * idle + 0.1 * w); T.hx = -0.45 * T.tx + 0.04 * Math.sin(p * 2) * w;
+      T.bx = 0.035 * w * Math.sin(p) * (1 - 0.5 * s); T.tz += -0.06 * w * Math.sin(p);
+      T.eL += 0.35 * w * Math.max(0, -sL); T.eR += 0.35 * w * Math.max(0, -sR);
+      if (idle > 0) { const ws = Math.sin(this.t * 0.85 + sd), br2 = Math.sin(this.t * 1.9 + sd);
+        T.bx += ws * 0.045 * idle; T.br += -ws * 0.04 * idle; T.hLz += Math.max(0, ws) * 0.07 * idle; T.hRz += Math.max(0, -ws) * 0.07 * idle;
+        T.kL += Math.max(0, -ws) * 0.16 * idle; T.kR += Math.max(0, ws) * 0.16 * idle; T.tx += br2 * 0.025 * idle;
+        T.sLx += Math.sin(this.t * 0.8 + sd) * 0.08 * idle; T.sRx += Math.sin(this.t * 0.8 + sd + 1.3) * 0.08 * idle; T.sLz += 0.04 * (1 + br2) * idle; T.sRz += 0.04 * (1 + br2) * idle; }
       if (this.ready > 0 && w < 0.5) { // Abwehrhaltung
-        const r = this.ready; T.kL += 0.35 * r; T.kR += 0.35 * r; T.hLx += 0.25 * r; T.hRx += 0.25 * r; T.hLz += 0.12 * r; T.hRz += 0.12 * r; T.by -= 0.07 * r; T.tx += 0.22 * r; T.sLz += 0.35 * r; T.sRz += 0.35 * r; T.eL += 0.4 * r; T.eR += 0.4 * r;
+        const r = this.ready; T.kL += 0.35 * r; T.kR += 0.35 * r; T.hLx += 0.25 * r; T.hRx += 0.25 * r; T.hLz += 0.12 * r; T.hRz += 0.12 * r; T.by -= 0.07 * r; T.tx += 0.22 * r; T.sLz += 0.35 * r; T.sRz += 0.35 * r; T.eL += 0.4 * r; T.eR += 0.4 * r; T.by += 0.02 * Math.sin(this.t * 8 + this.seed) * r; T.bx += 0.05 * Math.sin(this.t * 2.3 + this.seed) * r;
       }
       if (this.keeper && w < 0.6) { const r = 1 - w; T.kL += 0.55 * r; T.kR += 0.55 * r; T.hLx += 0.45 * r; T.hRx += 0.45 * r; T.hLz += 0.15 * r; T.hRz += 0.15 * r; T.by -= 0.13 * r; T.tx += 0.35 * r; T.sLx -= 0.7 * r; T.sRx -= 0.7 * r; T.sLz += 0.45 * r; T.sRz += 0.45 * r; T.eL += 0.5 * r; T.eR += 0.5 * r; T.by += Math.sin(this.t * 6) * 0.012 * r; }
       if (this.lookAt) { T.hy = Math.max(-1, Math.min(1, this.lookAt.y)); T.hx = Math.max(-0.4, Math.min(0.5, this.lookAt.x)); }

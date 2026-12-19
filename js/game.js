@@ -113,6 +113,7 @@ export function createGame(canvas, trail, hooks) {
   };
   const ballMat = new THREE.MeshStandardMaterial({ roughness: 0.45 });
   const ballM = new THREE.Mesh(new THREE.SphereGeometry(BR, 32, 20), ballMat); ballM.castShadow = true; scene.add(ballM);
+  const ballPrev = V(), TRAIL = 7, trailH = [], trailM = Array.from({ length: TRAIL }, () => { const m = new THREE.Mesh(new THREE.SphereGeometry(BR * 0.9, 12, 8), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.2, depthWrite: false })); m.visible = false; scene.add(m); return m; });
   let ballId = null;
   const setBall = (id) => { if (id === ballId) return; ballId = id; const b = find('ball', id); ballMat.map && ballMat.map.dispose(); ballMat.map = ballTex(b.c[0], b.c[1]); ballMat.needsUpdate = true; };
   const ballShadow = new THREE.Mesh(new THREE.CircleGeometry(0.13, 16), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.35, depthWrite: false })); ballShadow.rotation.x = -Math.PI / 2; scene.add(ballShadow);
@@ -211,24 +212,32 @@ export function createGame(canvas, trail, hooks) {
   }
   const tmpB = V(), qR = new THREE.Quaternion(), axR = V();
   // beim Dribbeln liegt der Ball je nach Tempo weiter vorn und wird mit jedem Kontakt vorgelegt
-  const placeBall = (e, sp = 0) => { const f = V(Math.sin(e.face), 0, Math.cos(e.face)), r = V(f.z, 0, -f.x), ahead = 0.48 + Math.min(0.9, sp * 0.12) * (0.6 + 0.4 * Math.sin(st.t * 4.5)); ball.pos.copy(e.pos).addScaledVector(f, ahead).addScaledVector(r, -0.16); ball.pos.y = BR; };
+  const placeBall = (e, sp = 0) => { const f = V(Math.sin(e.face), 0, Math.cos(e.face)), r = V(f.z, 0, -f.x), ph = e.P.phase || st.t * 4.5, ahead = 0.48 + Math.min(1.0, sp * 0.13) * (0.45 + 0.55 * Math.abs(Math.sin(ph))); ball.pos.copy(e.pos).addScaledVector(f, ahead).addScaledVector(r, -0.16 + Math.min(1, sp / 5) * 0.07 * Math.sin(ph)); ball.pos.y = BR; };
   function rollBall(vx, vz, dt) { const sp = Math.hypot(vx, vz); if (sp < 0.01) return; axR.set(vz / sp, 0, -vx / sp); qR.setFromAxisAngle(axR, sp * dt / BR); ballM.quaternion.premultiply(qR); }
 
   /* ---------- Kamera ---------- */
   const tmp = { p: V(), t: V() };
-  function camFor(out) {
-    const own = ball.owner, foc = (st.head ? st.head.e.pos : own ? own.pos : ball.pos).clone(); foc.x = clamp(foc.x, -33, 33); foc.z = clamp(foc.z, 0.5, FL - 0.5); foc.y = Math.min(foc.y, 3);
-    if (own && own.team === 1) { out.p.set(foc.x * 0.8, 7, foc.z - 10); out.t.set(foc.x, 0.6, foc.z + 4); return; }
-    const dir = flat(V(-foc.x, 0, -foc.z)); const dist = dir.length(); dir.normalize();
-    const back = 6.6 + dist * 0.09, up = 3.6 + dist * 0.07;
-    out.p.set(foc.x - dir.x * back + dir.z * 0.6, up + (own ? 0 : Math.min(1.5, ball.pos.y * 0.3)), foc.z - dir.z * back - dir.x * 0.6);
-    out.t.set(lerp(foc.x, 0, 0.6), 0.7, lerp(foc.z, 0, 0.62));
+  // Kamera: ein geglätteter Blickpunkt (Ball, Ballführender, Kopfballspieler) mit leichtem Vorlauf; immer dieselbe Blickrichtung aufs Tor, kein Umspringen
+  const focT = V(), foc = V();
+  function focusTarget(out) {
+    const own = ball.owner;
+    if (st.head) out.copy(st.head.e.pos).lerp(ball.pos, 0.35);
+    else if (own) out.set(own.pos.x + Math.sin(own.face) * 0.8 + own.vel.x * 0.25, 0, own.pos.z + Math.cos(own.face) * 0.8 + own.vel.z * 0.25);
+    else out.set(ball.pos.x + ball.vel.x * 0.28, 0, ball.pos.z + ball.vel.z * 0.28);
+    out.x = clamp(out.x, -32, 32); out.z = clamp(out.z, 0.5, FL - 0.5); out.y = 0; return out;
+  }
+  function camFor(out, f = foc) {
+    const opp = ball.owner && ball.owner.team === 1;
+    const dir = flat(V(-f.x * 0.7, 0, -Math.max(f.z, 8))); const dist = Math.hypot(f.x, f.z); dir.normalize();
+    const back = 6.8 + dist * 0.09 + (opp ? 2.5 : 0) + (ball.owner ? 0 : 0.8), up = 3.7 + dist * 0.07 + (opp ? 1.8 : 0) + (ball.owner ? 0 : Math.min(1.2, ball.pos.y * 0.25));
+    out.p.set(f.x - dir.x * back + dir.z * 0.6, up, f.z - dir.z * back - dir.x * 0.6);
+    const ahead = opp ? 0.35 : 0.6; out.t.set(lerp(f.x, 0, ahead * 0.9), 0.7, lerp(f.z, 0, ahead));
     if (st.yaw || st.camUp) {
-      const c = Math.cos(st.yaw), s = Math.sin(st.yaw), rot = (v) => { const x = v.x - foc.x, z = v.z - foc.z; v.x = foc.x + x * c - z * s; v.z = foc.z + x * s + z * c; };
+      const c = Math.cos(st.yaw), s = Math.sin(st.yaw), rot = (v) => { const x = v.x - f.x, z = v.z - f.z; v.x = f.x + x * c - z * s; v.z = f.z + x * s + z * c; };
       rot(out.p); rot(out.t); out.p.y = Math.max(1.2, out.p.y + st.camUp);
     }
   }
-  const snapCam = () => { camFor(tmp); st.camP.copy(tmp.p); st.camT.copy(tmp.t); cam.position.copy(tmp.p); cam.lookAt(tmp.t); };
+  const snapCam = () => { foc.copy(focusTarget(focT)); camFor(tmp); st.camP.copy(tmp.p); st.camT.copy(tmp.t); cam.position.copy(tmp.p); cam.lookAt(tmp.t); };
 
   /* ---------- Eingabe ---------- */
   let path = null, trailA = 0;
@@ -247,7 +256,7 @@ export function createGame(canvas, trail, hooks) {
     if (st.paused) holdT = setTimeout(() => { if (path && !moved && st.paused) { H('onLook', true); vib(12); } }, 300);
   });
   canvas.addEventListener('pointermove', (e) => {
-    if (st.look) { const L = st.look; st.yaw = L.yaw + (e.clientX - L.x) / innerWidth * 4.2; st.camUp = clamp(L.up + (e.clientY - L.y) / innerHeight * 7, -2.4, 7); return; }
+    if (st.look) { const L = st.look; st.yaw = L.yaw - (e.clientX - L.x) / innerWidth * 4.2; st.camUp = clamp(L.up - (e.clientY - L.y) / innerHeight * 7, -2.4, 7); return; }
     if (!path) return;
     // erst die erste deutliche Bewegung entscheidet: nach langem Halten Umschauen, sonst Wischen (Zeitstempel der Eingabe, nicht der Verarbeitung)
     if (!moved && Math.hypot(e.clientX - path[0].x, e.clientY - path[0].y) > 12) {
@@ -332,7 +341,7 @@ export function createGame(canvas, trail, hooks) {
         ball.vel.set(d.x * dist / T, (endH - p0.y) / T + 0.5 * G * T, d.z * dist / T); ball.vel.multiplyScalar(1 / (1 - dragK(ball.vel.length()) * T / 2));
         spinBall(d, -14);
         if (cross) st.head = { e: to, spot: lead.clone(), at: st.clock + T, aim: null, jumped: false };
-      } else { ball.vel.copy(d.multiplyScalar(Math.min(24, Math.max(10, Math.sqrt(81 + 3.4 * dist))) * (st.perk === 'pass' ? 1.1 : 1) * (1 + 0.12 * A.pas))); ball.vel.y = 0.4; }
+      } else { ball.vel.copy(d.multiplyScalar(Math.min(24, Math.max(10, Math.sqrt(81 + 3.4 * dist))) * (st.perk === 'pass' ? 1.1 : 1) * (1 + 0.12 * A.pas))); ball.vel.y = 0.4 + Math.max(0, ball.vel.length() - 16) * 0.12; spinBall(d, 6); }
       release0(from); st.receiver = to; to.recvT = 3; sfx.pass(); vib(15);
     });
   }
@@ -366,6 +375,7 @@ export function createGame(canvas, trail, hooks) {
     const acc = (st.perk === 'head' ? 0.35 : 0.8) * (1 - 0.6 * A.head); t.x += rnd(-acc, acc); t.y = clamp(t.y + rnd(-0.3, 0.3), 0.15, 3);
     const speed = 14 + (st.perk === 'head' ? 3 : 0), dist = p0.distanceTo(t), T = dist / speed, d = t.clone().sub(p0);
     ball.vel.set(d.x / T, d.y / T + 0.5 * G * T, d.z / T); ball.spinT = 0;
+    if (st.starEnt === e && ball.last && ball.last.team === 0 && ball.last !== e) gotStar('mate');
     st.assist = ball.last; ball.last = e; ball.lastT = st.clock; ball.shot = true; ball.header = true; ball.curved = false;
     st.head = null; st.receiver = null; sfx.kick(); vib(30); keeperRead(t, T); H('onHeadWindow', false);
   }
@@ -617,7 +627,7 @@ export function createGame(canvas, trail, hooks) {
         e.pos.addScaledVector(e.vel, gdt); e.pos.x = clamp(e.pos.x, -36, 36); e.pos.z = clamp(e.pos.z, e.gk ? 0.2 : 0.6, FL - 0.3); e.P.root.rotation.y = e.face;
         sph.center.set(e.pos.x, 1, e.pos.z); const vis = e.gk || e === ball.owner || frus.intersectsSphere(sph);
         e.P.root.visible = vis;
-        if (vis) { e.P.update(paused ? dt : gdt + Math.min(0.1, e.skip || 0), paused ? 0 : Math.hypot(e.vel.x, e.vel.z)); e.skip = 0; } else e.skip = (e.skip || 0) + gdt;
+        if (vis) { const la = Math.atan2(ball.pos.x - e.pos.x, ball.pos.z - e.pos.z) - e.face; e.P.lookYaw = clamp(Math.atan2(Math.sin(la), Math.cos(la)), -1.1, 1.1); e.P.update(paused ? dt : gdt + Math.min(0.1, e.skip || 0), paused ? 0 : Math.hypot(e.vel.x, e.vel.z)); e.skip = 0; } else e.skip = (e.skip || 0) + gdt;
       }
       for (const r of refs) { // Schiri hält Abstand diagonal zum Ball, Linienrichter laufen auf Höhe des Balls mit
         const bp = ball.pos, tg = r.k === 'ref' ? V(clamp(bp.x + 9 * (bp.x > 0 ? -1 : 1), -30, 30), 0, clamp(bp.z + 7, 3, FL - 3)) : V(r.side * 34.8, 0, clamp(r.side > 0 ? Math.min(bp.z, FL / 2) : Math.max(bp.z, FL / 2), 1, FL - 1));
@@ -631,6 +641,10 @@ export function createGame(canvas, trail, hooks) {
     // Darstellung
     if (st.mode === 'play') starsFrame(dt); else [sOver, sGoal, sField, sFieldRing].forEach((m) => (m.visible = false));
     ballM.position.copy(ball.pos); ballShadow.position.set(ball.pos.x, 0.015, ball.pos.z); ballShadow.scale.setScalar(1 + ball.pos.y * 0.3); ballShadow.material.opacity = 0.35 / (1 + ball.pos.y);
+    if (ball.owner && dt > 0) { const vx = (ball.pos.x - ballPrev.x) / dt, vz = (ball.pos.z - ballPrev.z) / dt; if (Math.hypot(vx, vz) < 30) rollBall(vx, vz, dt); }
+    ballPrev.copy(ball.pos);
+    { const sp = ball.vel.length(), on = !ball.owner && sp > 13 && st.mode === 'play' && !st.paused; trailH.unshift(ball.pos.clone()); trailH.length = Math.min(trailH.length, TRAIL);
+      trailM.forEach((m, i) => { const q = trailH[i * 2 + 2]; m.visible = on && !!q; if (m.visible) { m.position.copy(q); m.scale.setScalar(1 - i / TRAIL); m.material.opacity = 0.22 * (1 - i / TRAIL) * Math.min(1, (sp - 13) / 8); } }); }
     if (!ball.owner) {
       const v = ball.vel, gdtR = st.paused ? 0 : dt * st.slow;
       if (ball.pos.y <= BR + 0.01) { rollBall(v.x, v.z, gdtR); ball.rotW = 0; }
@@ -643,9 +657,9 @@ export function createGame(canvas, trail, hooks) {
     // Kamera
     if (st.mode === 'menu') { menuA += dt * 0.08; st.camP.set(Math.sin(menuA) * 6 + 2.4, 1.9 + Math.sin(menuA * 0.7) * 0.25, 15.5 + Math.cos(menuA) * 1.5); st.camT.set(0, 1.05, 12); }
     else {
-      camFor(tmp);
+      focusTarget(focT); foc.lerp(focT, 1 - Math.exp(-dt * (st.head ? 5 : ball.owner ? 4.5 : 3.2))); camFor(tmp);
       if (st.phase === 'end' && st.goalBy && st.endT > 0.6) { const s = st.goalBy; tmp.p.set(s.pos.x + 2.6, 1.9, s.pos.z + 4.2); tmp.t.set(s.pos.x, 1.1, s.pos.z); }
-      const k = 1 - Math.pow(st.look ? 0.0002 : st.head ? 0.05 : ball.owner ? 0.03 : 0.12, dt); st.camP.lerp(tmp.p, k); st.camT.lerp(tmp.t, k);
+      const k = st.look ? 1 - Math.exp(-dt * 18) : 1 - Math.exp(-dt * 5); st.camP.lerp(tmp.p, k); st.camT.lerp(tmp.t, k);
     }
     st.camP.x = clamp(st.camP.x, -38, 38); st.camP.z = clamp(st.camP.z, -6.5, FL + 6.5); st.camP.y = Math.max(0.9, st.camP.y);
     cam.position.copy(st.camP); cam.lookAt(st.camT);
