@@ -272,7 +272,7 @@ export function createGame(canvas, trail, hooks) {
     ctx.clearRect(0, 0, trail.width, trail.height); trail.style.opacity = 1; if (!path || path.length < 2) return; const k = trail.width / innerWidth;
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     for (let p = 0; p < 2; p++) { ctx.beginPath(); path.forEach((q, i) => (i ? ctx.lineTo(q.x * k, q.y * k) : ctx.moveTo(q.x * k, q.y * k))); ctx.strokeStyle = p ? 'rgba(255,255,255,.95)' : 'rgba(201,242,74,.45)'; ctx.lineWidth = (p ? 5 : 16) * k; ctx.stroke(); }
-    const l = path[path.length - 1], m = st.head ? null : mateAt(l.x, l.y); aimRing.visible = !!m; if (m) aimRing.position.set(m.pos.x, 0.03, m.pos.z);
+    const l = path[path.length - 1], fsA = !st.head && fieldStarAt(l.x, l.y), m = st.head || fsA ? null : mateAt(l.x, l.y); aimRing.visible = !!m || fsA; if (fsA) aimRing.position.set(st.star.fx, 0.03, st.star.fz); else if (m) aimRing.position.set(m.pos.x, 0.03, m.pos.z);
   }
   function mateAt(x, y) {
     let best = null, bd = 1e9; const own = ball.owner;
@@ -280,6 +280,13 @@ export function createGame(canvas, trail, hooks) {
     if (!best) { const g = onGround(x, y); if (g) mates().forEach((m) => { if (m === own) return; const d = g.distanceTo(m.pos); if (d < 3.4 && d < bd) { bd = d; best = m; } }); }
     return best;
   }
+  // Wischen auf den Feldstern: flacher Pass durch den Stern zum Sternspieler
+  function fieldStarAt(x, y) {
+    if (!st.star || st.star.bonus !== 'field' || st.starGot.bonus || !myBall()) return false;
+    const sp = V(st.star.fx, 0, st.star.fz), s = screenOf(sp.clone().setY(0.5)); if (Math.hypot(s.x - x, s.y - y) < Math.max(60, innerWidth * 0.12)) return true;
+    const g = onGround(x, y); return !!g && g.distanceTo(sp) < 3.2;
+  }
+  const nearMate = (p) => { let b = null, bd = 1e9; mates().forEach((m) => { if (m === ball.owner) return; const d = m.pos.distanceTo(p); if (d < bd) { bd = d; b = m; } }); return b; };
   function release(p) {
     const a = p[0], b = p[p.length - 1], dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy);
     if (len < 40) return;
@@ -287,7 +294,13 @@ export function createGame(canvas, trail, hooks) {
     const speed = len / Math.max(60, b.t - a.t), curve = clamp(-dev / innerWidth * 9, -2.6, 2.6);
     const tg = onGoal(b.x, b.y) || V(rnd(-8, 8), 5, 0);
     if (st.head) { st.head.aim = V(clamp(tg.x, -5, 5), clamp(tg.y, 0.15, 3.2), 0); sfx.click(); H('onHeadWindow', false); return; }
-    const m = mateAt(b.x, b.y);
+    // Schuss oder Pass? Ziel im Tor, Tempo und Abstand zum Mitspieler gegeneinander abwägen
+    const gA = screenOf(V(-3.9, -0.2, 0)), gB = screenOf(V(3.9, 2.9, 0)), pad = 28;
+    const inGoal = b.x > Math.min(gA.x, gB.x) - pad && b.x < Math.max(gA.x, gB.x) + pad && b.y > gB.y - pad * 2 && b.y < gA.y + pad && dy < -30;
+    const cand = mateAt(b.x, b.y), mD = cand ? Math.hypot(...(() => { const q = screenOf(cand.pos.clone().setY(0.9)); return [q.x - b.x, q.y - b.y]; })()) : 1e9;
+    const shootFirst = inGoal && (!cand || (mD > 34 && speed > 0.55) || speed > 1.6);
+    if (!shootFirst && fieldStarAt(b.x, b.y)) return pass(ball.owner, st.starEnt && st.starEnt !== ball.owner ? st.starEnt : nearMate(V(st.star.fx, 0, st.star.fz)), { via: V(st.star.fx, 0, st.star.fz) });
+    const m = shootFirst ? null : cand;
     if (m) return pass(ball.owner, m);
     if (dy > -30) return;
     if (speed < 0.4 && len > 110 && !st.setPiece) return chip(ball.owner, V(tg.x, 0, 0));
@@ -325,13 +338,15 @@ export function createGame(canvas, trail, hooks) {
   }
   function spinBall(d, w) { ball.rotAx.set(d.z, 0, -d.x).normalize(); ball.rotW = w; }
   const inBox = (p) => Math.abs(p.x) < 20.2 && p.z < 16.5;
-  function pass(from, to) {
-    if (!from) return;
-    const lead = to.pos.clone().addScaledVector(to.vel, 0.6); lead.y = 0;
+  function pass(from, to, o = {}) {
+    if (!from || !to) return;
+    let lead = to.pos.clone().addScaledVector(to.vel, 0.6); lead.y = 0;
+    if (o.via) { const d = flat(o.via.clone().sub(ball.pos)), L = Math.max(d.length() + 2, Math.hypot(lead.x - ball.pos.x, lead.z - ball.pos.z)); lead = ball.pos.clone().setY(0).addScaledVector(d.normalize(), L); lead.x = clamp(lead.x, -33, 33); lead.z = clamp(lead.z, 1, FL - 1); }
+    const fs = st.star && st.star.bonus === 'field' && !st.starGot.bonus ? V(st.star.fx, 0, st.star.fz) : null, throughStar = !!o.via || (fs && segDist(fs, flat(ball.pos.clone()), lead) < 2);
     const dist0 = Math.hypot(lead.x - ball.pos.x, lead.z - ball.pos.z);
     const blocked = opps().some((o) => segDist(flat(o.pos), flat(ball.pos), lead) < 1.3 - 0.4 * A.pas && o.pos.distanceTo(from.pos) > 1.2);
     const cross = inBox(lead) && dist0 > 9 && (blocked || dist0 > 12 || !inBox(from.pos));
-    const lofted = blocked || cross || dist0 > 24;
+    const lofted = throughStar ? false : blocked || cross || dist0 > 24; // durch den Feldstern immer flach
     faceTo(from, lead); const ru = runup(from, lead, 0.2);
     sched(ru, () => from.P.act('pass', { kickFoot: 1 }));
     later(from, ru + 0.21, () => {
