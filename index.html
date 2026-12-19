@@ -114,6 +114,7 @@
   <div id="headCue"><b>Kopfball!</b><span>Wische Richtung Tor</span></div>
   <div id="banner"></div>
   <div id="pauseCue"><b>Umschauen</b></div>
+  <div id="replay"><i></i><b>Wiederholung</b><small>Tippen zum Überspringen</small></div>
   <div id="hint"><span class="dot"></span><svg class="fing"><use href="#i-hand"/></svg><span id="hintT"></span></div>
 </section>
 
@@ -136,6 +137,10 @@
   <h2>Einstellungen</h2>
   <div class="sw"><span>Ton</span><button class="tg" id="sSnd" aria-label="Ton"></button></div>
   <div class="sw"><span>Vibration</span><button class="tg" id="sVib" aria-label="Vibration"></button></div>
+  <div class="sw"><span>Kamera invertieren</span><button class="tg" id="sInv" aria-label="Kamera invertieren"></button></div>
+  <div class="sw"><span>Linienstärke</span><div class="seg" id="sLine"><button data-w="0.7">Dünn</button><button data-w="1">Normal</button><button data-w="1.5">Dick</button></div></div>
+  <div class="sw"><span>Fans</span><input type="range" class="rng" id="sFans" min="0" max="100" step="5"></div>
+  <div class="sw"><span>Effekte</span><input type="range" class="rng" id="sFx" min="0" max="100" step="5"></div>
   <div class="sw"><span>Spielstand</span><button class="btn sm" id="sReset">Zurücksetzen</button></div>
   <button class="btn go w" id="sClose">Fertig</button>
 </div></div>

@@ -34,7 +34,8 @@ function numberTex(num, name, fg) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
-const KEYS = ['by', 'bx', 'bp', 'br', 'tw', 'tx', 'ty', 'tz', 'hx', 'hy', 'sLx', 'sLz', 'sRx', 'sRz', 'eL', 'eR', 'hLx', 'hLz', 'hRx', 'hRz', 'kL', 'kR', 'aL', 'aR'];
+const KEYS = ['by', 'bx', 'bp', 'br', 'tw', 'tx', 'ty', 'tz', 'hx', 'hy', 'sLx', 'sLz', 'sRx', 'sRz', 'eL', 'eR', 'hLx', 'hLz', 'hRx', 'hRz', 'kL', 'kR', 'aL', 'aR', 'bz'];
+export const POSE_N = KEYS.length;
 const zero = () => Object.fromEntries(KEYS.map((k) => [k, 0]));
 
 export function makePlayer(o = {}) {
@@ -91,8 +92,8 @@ export function makePlayer(o = {}) {
     setCaptain(on) { band.visible = !!on; },
     // Einmalige Aktionen
     act(state, opt = {}) {
-      this.state = state; this.st = 0; Object.assign(this, opt);
-      this.dur = { kick: 0.62, pass: 0.5, header: 0.95, tackle: 0.75, dive: 1.1, catch: 0.6, jump: 0.7, cheer: 99, sad: 99, slide: 1.2, stumble: 0.95, stepover: 0.5, dragback: 0.55, block: 0.45 }[state] || 1;
+      this.state = state; this.st = 0; this.flipped = false; Object.assign(this, opt);
+      this.dur = { kick: 0.62, pass: 0.5, header: 0.95, tackle: 0.75, dive: 1.1, catch: 0.6, jump: 0.7, cheer: 99, hug: 99, sad: 99, slide: 1.2, stumble: 0.95, stepover: 0.5, dragback: 0.55, block: 0.45 }[state] || 1;
     },
     busy() { return this.state !== 'loco' && this.st < this.dur; },
     update(dt, speed = 0) {
@@ -101,14 +102,19 @@ export function makePlayer(o = {}) {
       this.accel = this.accel * 0.9 + ((speed - this.lastV) / Math.max(dt, 1e-3)) * 0.1; this.lastV = speed; this.speed = speed;
       for (const k of KEYS) T[k] = 0;
       if (this.state === 'loco') this.loco(dt, speed); else this[this.state](this.st);
-      const rate = this.state === 'loco' ? 14 : 22, f = 1 - Math.exp(-rate * dt);
+      const rate = this.state === 'loco' ? 14 : this.cel === 'salto' && this.state === 'cheer' ? 60 : 22, f = 1 - Math.exp(-rate * dt);
       for (const k of KEYS) C[k] += (T[k] - C[k]) * f;
-      // Anwenden
-      body.position.set(C.bx, C.by, 0); body.rotation.set(C.bp, 0, C.br);
+      this._apply();
+    },
+    // Pose festhalten und wieder abspielen (Torwiederholung)
+    pose(out) { out = out || new Float32Array(KEYS.length); KEYS.forEach((k, i) => (out[i] = C[k])); return out; },
+    setPose(a, o = 0) { KEYS.forEach((k, i) => (C[k] = a[o + i])); this._apply(); },
+    _apply() {
+      body.position.set(C.bx, C.by, C.bz); body.rotation.set(C.bp, 0, C.br);
       hips.rotation.y = C.tw; torso.rotation.set(C.tx, C.ty, C.tz); head.rotation.set(C.hx, C.hy, 0);
       AL.sh.rotation.set(C.sLx, 0, C.sLz); AR.sh.rotation.set(C.sRx, 0, -C.sRz); AL.el.rotation.x = -C.eL; AR.el.rotation.x = -C.eR;
       LL.hp.rotation.set(-C.hLx, 0, C.hLz); LR.hp.rotation.set(-C.hRx, 0, -C.hRz); LL.kn.rotation.x = C.kL; LR.kn.rotation.x = C.kR; LL.ft.rotation.x = C.aL; LR.ft.rotation.x = C.aR;
-      blob.position.x = C.bx; blob.scale.setScalar(1 / (1 + C.by * 0.8));
+      blob.position.x = C.bx; blob.position.z = C.bz; blob.scale.setScalar(1 / (1 + Math.max(0, C.by) * 0.8));
     },
     loco(dt, v) {
       const w = Math.min(1, v / 1.6), s = Math.max(0, Math.min(1, (v - 5) / 3.5)), stride = L(0.9, 2.3, Math.min(1, v / 8.5));
@@ -179,10 +185,25 @@ export function makePlayer(o = {}) {
     },
     catch(t) { const a = seg(t, 0, 0.2); T.sLx = -1.3 * a; T.sRx = -1.3 * a; T.sLz = 0.25; T.sRz = 0.25; T.eL = 1.3 * a; T.eR = 1.3 * a; T.tx = 0.35 * a; T.kL = 0.35; T.kR = 0.35; T.by = -0.06; },
     jump(t) { const a = seg(t, 0, 0.15), up = Math.sin(seg(t, 0.15, 0.6) * Math.PI) * 0.38; T.by = up - 0.08 * a * (1 - up * 3); T.kL = 0.6 * a * (1 - up * 2) + 0.2; T.kR = T.kL; T.sLx = -0.4; T.sRx = -0.4; T.sLz = 0.15; T.sRz = 0.15; T.eL = 2.2; T.eR = 2.2; T.tx = 0.2; },
-    cheer(t) { // Arme ausbreiten, Faust, Hüpfen
-      const j = Math.abs(Math.sin(t * 6.5)), v = this.cheerType || 0;
-      if (v === 0) { T.sLz = 1.45; T.sRz = 1.45; T.sLx = -0.2; T.sRx = -0.2; T.eL = 0.1; T.eR = 0.1; T.tx = -0.15; T.br = Math.sin(t * 2.5) * 0.25; T.hLx = 0.4 * Math.sin(t * 9); T.hRx = -0.4 * Math.sin(t * 9); T.kL = 0.3 + 0.5 * Math.max(0, Math.cos(t * 9)); T.kR = 0.3 + 0.5 * Math.max(0, -Math.cos(t * 9)); T.by = 0.03 * j; }
+    cheer(t) { // Jubel: Faust, Arme ausbreiten, zum Himmel zeigen, Flieger, Knierutscher, Salto
+      const j = Math.abs(Math.sin(t * 6.5)), c = this.cel || (this.cheerType ? 'faust' : 'arme');
+      if (c === 'arme') { T.sLz = 1.45; T.sRz = 1.45; T.sLx = -0.2; T.sRx = -0.2; T.eL = 0.1; T.eR = 0.1; T.tx = -0.15; T.br = Math.sin(t * 2.5) * 0.25; T.hLx = 0.4 * Math.sin(t * 9); T.hRx = -0.4 * Math.sin(t * 9); T.kL = 0.3 + 0.5 * Math.max(0, Math.cos(t * 9)); T.kR = 0.3 + 0.5 * Math.max(0, -Math.cos(t * 9)); T.by = 0.03 * j; }
+      else if (c === 'himmel') { const a = sm(seg(t, 0, 0.35)), b = Math.sin(t * 3); T.sLx = -2.95 * a; T.sRx = -2.95 * a; T.sLz = 0.12; T.sRz = 0.12; T.eL = 0.05; T.eR = 0.05; T.hx = -0.55 * a; T.tx = -0.22 * a; T.by = 0.015 * b; T.ty = 0.12 * Math.sin(t * 1.4); T.kL = 0.08; T.kR = 0.08; }
+      else if (c === 'flieger') { const p = t * 10, a = sm(seg(t, 0, 0.3)); T.sLz = 1.5 * a; T.sRz = 1.5 * a; T.sLx = 0.1; T.sRx = 0.1; T.eL = 0.05; T.eR = 0.05; T.br = Math.sin(t * 2.2) * 0.32; T.tx = 0.18;
+        T.hLx = 0.6 * Math.sin(p); T.hRx = -0.6 * Math.sin(p); T.kL = 0.25 + 0.9 * Math.max(0, Math.cos(p)); T.kR = 0.25 + 0.9 * Math.max(0, -Math.cos(p)); T.by = 0.045 * Math.abs(Math.sin(p)); T.hy = -Math.sin(t * 2.2) * 0.2; }
+      else if (c === 'knie') { const a = sm(seg(t, 0, 0.28)), b = Math.sin(t * 2.4); T.by = -0.4 * a; T.kL = 1.62 * a; T.kR = 1.62 * a; T.hLx = -0.05 * a; T.hRx = -0.05 * a; T.hLz = 0.08; T.hRz = 0.08; T.aL = 0.6 * a; T.aR = 0.6 * a;
+        T.tx = -0.5 * a; T.sLz = 1.25 * a; T.sRz = 1.25 * a; T.sLx = -0.9 * a; T.sRx = -0.9 * a; T.eL = 0.25; T.eR = 0.25; T.hx = -0.5 * a; T.br = 0.05 * b; }
+      else if (c === 'salto') { const pre = sm(seg(t, 0, 0.22)), a = seg(t, 0.22, 0.82), land = seg(t, 0.82, 1.05), tuck = Math.sin(a * Math.PI);
+        if (a >= 1 && !this.flipped) { this.flipped = true; C.bp += Math.PI * 2; }
+        const ang = a >= 1 ? 0 : -Math.PI * 2 * sm(a), lift = tuck * 0.95, H0 = 0.93;
+        T.bp = ang; T.by = H0 - H0 * Math.cos(ang) + lift - 0.22 * pre * (1 - a) - 0.15 * Math.sin(land * Math.PI); T.bz = -H0 * Math.sin(ang);
+        T.hLx = 1.7 * tuck + 0.3 * pre * (1 - a); T.hRx = T.hLx; T.kL = 0.5 * pre + 1.9 * tuck; T.kR = T.kL; T.sLx = -2.6 * (pre * (1 - a)) - 1.0 * tuck; T.sRx = T.sLx; T.eL = 0.3 + 1.2 * tuck; T.eR = T.eL; T.tx = 0.5 * tuck + 0.2 * pre * (1 - a);
+        if (a >= 1) { const u = sm(seg(t, 1.0, 1.35)); T.sLx = -2.9 * u; T.sRx = -2.9 * u; T.sLz = 0.4 * u; T.sRz = 0.4 * u; T.eL = 0.1; T.eR = 0.1; T.hx = -0.35 * u; T.by += 0.02 * Math.sin(t * 6) * u; } }
       else { T.by = j * 0.2; T.sRx = -2.9; T.sRz = 0.2; T.eR = 0.3; T.sLx = 0.2; T.sLz = 0.2; T.eL = 1.6 + 0.4 * j; T.kL = 0.3 + 0.4 * j; T.kR = 0.3 + 0.4 * j; T.hLx = 0.15; T.tx = -0.1; }
+    },
+    hug(t) { // Mitspieler umarmen den Torschützen und hüpfen mit
+      const a = sm(seg(t, 0, 0.25)), j = Math.abs(Math.sin(t * 6 + this.seed));
+      T.sLx = -1.35 * a; T.sRx = -1.35 * a; T.sLz = 0.55 * a; T.sRz = 0.55 * a; T.eL = 1.25 * a; T.eR = 1.25 * a; T.tx = 0.18 * a; T.by = 0.06 * j * a; T.kL = 0.2 + 0.25 * j; T.kR = 0.2 + 0.25 * j; T.hx = -0.15; T.br = 0.06 * Math.sin(t * 3 + this.seed);
     },
     // Zweikampf verloren: ins Straucheln, Arme zum Ausbalancieren, wieder fangen
     stumble(t) { const a = sm(seg(t, 0, 0.18)), r = sm(seg(t, 0.55, 0.95)), w = a * (1 - r), f = Math.sin(t * 14);

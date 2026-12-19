@@ -2,7 +2,7 @@
 // Aufbau: Spielgeräusche -> Stadion-Bus (Hall per erzeugter Impulsantwort) -> Master.
 // Publikum: Grundrauschen in Stereo, Gemurmel, Fangesänge, Klatschrhythmen, "Ooh", Torjubel.
 import { S } from './store.js';
-let ac, master, dry, stadium, wet, crowdGain, crowdHi, murmur, excite = 0.25, atmos = false, chantAt = 0;
+let ac, master, dry, stadium, wet, fans, fansW, fansIn, rainG, weatherKind = '', volF = S.volFans ?? 1, volX = S.volFx ?? 1, crowdGain, crowdHi, murmur, excite = 0.25, atmos = false, chantAt = 0;
 
 function impulse(sec, decay) { // Stadion: frühe Reflexionen vom Dach + langer, dunkler Nachhall
   const n = ac.sampleRate * sec, b = ac.createBuffer(2, n, ac.sampleRate);
@@ -28,10 +28,12 @@ export function initAudio() {
   try {
     ac = new (window.AudioContext || window.webkitAudioContext)();
     master = gain(S.sound ? 1 : 0); const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; master.connect(comp).connect(ac.destination);
-    dry = gain(1); dry.connect(master); // Menütöne ohne Hall
-    stadium = gain(1); stadium.connect(master);
+    dry = gain(volX); dry.connect(master); // Menütöne ohne Hall
+    stadium = gain(volX); stadium.connect(master);
     const conv = ac.createConvolver(); conv.buffer = impulse(3.2, 2.6); wet = gain(0.55); conv.connect(wet).connect(master);
     stadium.connect(conv);
+    // Fans (Rauschen, Gesänge, Klatschen) mit eigener Lautstärke: trocken und als Hall-Anteil
+    fans = gain(volF); fans.connect(master); fansW = gain(volF); fansW.connect(conv); fansIn = gain(1); fansIn.connect(fans); fansIn.connect(fansW);
     // Publikum: tiefes Grollen + breites Rauschen + Gemurmel mit langsamer Modulation
     const brown = noiseBuf(4, 2), pink = noiseBuf(4, 1);
     crowdGain = gain(0.0);
@@ -39,11 +41,15 @@ export function initAudio() {
     const hiF = bp(900, 0.5); crowdHi = gain(0.35); loop(pink, hiF, crowdHi, crowdGain);
     murmur = gain(0.25); const mf = bp(520, 1.4); loop(pink, mf, murmur, crowdGain);
     const lfo = ac.createOscillator(), lg = gain(0.12); lfo.frequency.value = 0.23; lfo.connect(lg).connect(murmur.gain); lfo.start();
-    crowdGain.connect(master); const cs = gain(0.35); crowdGain.connect(cs).connect(conv);
+    crowdGain.connect(fans); const cs = gain(0.35); crowdGain.connect(cs).connect(fansW);
+    rainG = gain(0); loop(noiseBuf(3, 1), bp(2600, 0.35), rainG, stadium); setWeatherSound(weatherKind);
     setInterval(tick, 900);
   } catch {}
 }
 export const setSound = (on) => { if (master) master.gain.value = on ? 1 : 0; };
+// eigene Lautstärken für Fans und Effekte (0 … 1)
+export function setVolumes(f, x) { volF = f; volX = x; if (!ac) return; fans.gain.value = f; fansW.gain.value = f; stadium.gain.value = x; dry.gain.value = x; }
+function setWeatherSound(k) { weatherKind = k; if (rainG) rainG.gain.setTargetAtTime(k === 'rain' ? 0.12 : 0, ac.currentTime, 0.6); }
 
 // Stimmung (0 ruhig … 1 Ekstase); das Publikum folgt weich
 function mood(target, attack = 0.4, hold = 0, back = null, rel = 2.5) {
@@ -70,7 +76,7 @@ function noise(dur, vol, freq, q = 1, out = dry, at = 0, a = 0.005, pan = 0) {
 const VOW = { o: [450, 800, 2830], a: [750, 1200, 2600], e: [500, 1750, 2500], u: [330, 700, 2400] };
 function choir(notes, { vowel = 'o', voices = 18, vol = 0.05, spread = 0.05, slide = 1 } = {}) {
   if (!ac) return; const now = ac.currentTime + 0.02, F = VOW[vowel];
-  const bus = gain(1); const fs = F.map((f, i) => { const b = bp(f, 6 + i * 2); const g = gain([1, 0.5, 0.18][i]); bus.connect(b).connect(g).connect(stadium); return b; }); void fs;
+  const bus = gain(1); const fs = F.map((f, i) => { const b = bp(f, 6 + i * 2); const g = gain([1, 0.5, 0.18][i]); bus.connect(b).connect(g).connect(fansIn); return b; }); void fs;
   for (let v = 0; v < voices; v++) {
     const oct = v % 3 === 0 ? 2 : 1, det = Math.pow(2, (Math.random() - 0.5) * 0.06), off = Math.random() * spread;
     const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sawtooth'; let pan = null;
@@ -86,7 +92,7 @@ function choir(notes, { vowel = 'o', voices = 18, vol = 0.05, spread = 0.05, sli
     o.connect(g); (pan ? g.connect(pan) : g).connect(bus); o.start(now); o.stop(end + 0.1); vib.stop(end + 0.1);
   }
 }
-function claps(times, n = 26, vol = 0.07) { times.forEach((s) => { for (let i = 0; i < n; i++) noise(0.035, vol * (0.5 + Math.random()), 1100 + Math.random() * 900, 1.2, stadium, s + Math.random() * 0.06, 0.002, Math.random() * 1.8 - 0.9); }); }
+function claps(times, n = 26, vol = 0.07) { times.forEach((s) => { for (let i = 0; i < n; i++) noise(0.035, vol * (0.5 + Math.random()), 1100 + Math.random() * 900, 1.2, fansIn, s + Math.random() * 0.06, 0.002, Math.random() * 1.8 - 0.9); }); }
 
 // Fangesänge: zufällig alle 15–35 s, solange ein Spiel läuft
 const N = (m) => 440 * Math.pow(2, (m - 69) / 12);
@@ -121,6 +127,7 @@ export const sfx = {
   post: () => { tone(1250, 0.7, 0.13, 'triangle', null, stadium); tone(1870, 0.5, 0.06, 'sine', null, stadium); tone(3100, 0.3, 0.03, 'sine', null, stadium); sfx.ooh(); },
   save: () => { noise(0.15, 0.32, 600, 0.7, stadium); tone(90, 0.15, 0.32, 'sine', 50, stadium); },
   whistle: () => whistle(0.5),
+  weather: (k) => setWeatherSound(k),
   click: () => tone(660, 0.05, 0.08, 'triangle'),
   coin: () => { tone(1320, 0.1, 0.08, 'square'); setTimeout(() => tone(1760, 0.18, 0.08, 'square'), 70); },
   pop: () => tone(520, 0.12, 0.12, 'sine', 980),

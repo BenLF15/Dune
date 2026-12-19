@@ -332,3 +332,17 @@ body.ready #boot{opacity:0;pointer-events:none}
 @keyframes rwbar{to{transform:scaleX(0)}}
 #rwX{position:absolute;top:4px;right:8px;background:none;border:0;color:rgba(255,255,255,.6);font-size:22px;line-height:1;padding:4px}
 #rewind.hold>i{animation-play-state:paused}
+
+/* Wiederholung */
+#replay{position:absolute;left:50%;top:calc(64px + var(--st));transform:translateX(-50%);display:none;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:rgba(6,14,40,.72);pointer-events:none;white-space:nowrap}
+#replay.on{display:flex}#replay i{width:10px;height:10px;border-radius:50%;background:#ff3b4f;animation:rec 1s infinite}
+#replay b{font:italic 900 14px/1 var(--hd);text-transform:uppercase;color:#fff}#replay small{font-size:11px;color:var(--mut)}
+@keyframes rec{50%{opacity:.25}}
+/* Einstellungen */
+.seg{display:flex;gap:4px;background:#1a2752;border-radius:12px;padding:3px}.seg button{padding:6px 10px;border-radius:9px;font-weight:800;font-size:13px;color:var(--mut)}.seg button.on{background:var(--lime);color:#0a1230}
+.rng{width:140px;accent-color:var(--lime)}
+/* Torjubel in der Kabine, Auszeichnungen, Torjägerliste */
+.esw{font-size:30px;line-height:1}
+.hrow .aw{font-style:normal;font-size:20px;width:24px;text-align:center;color:var(--gold,#ffd23f)}
+.scorers p{display:flex;align-items:center;gap:10px;margin:0;padding:6px 8px;border-radius:10px}.scorers p.me{background:rgba(201,242,74,.12);color:var(--lime)}
+.scorers p em{font-style:normal;width:22px;color:var(--mut);font-weight:800}.scorers p span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.scorers p small{color:var(--mut);font-size:12px}.scorers p b{width:28px;text-align:right}

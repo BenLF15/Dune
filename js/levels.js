@@ -63,12 +63,22 @@ function opponentCountry(n, mine) {
   return list[(n * 5 + 3) % list.length];
 }
 
+// Wetter und Tageszeit pro Level: meist Flutlicht, dazu Tag, Abendsonne, Regen und im Winter Schnee
+export const WEATHER = { nacht: 'Flutlicht', tag: 'Tagspiel', abend: 'Abendsonne', regen: 'Regen', schnee: 'Schnee' };
+export function weatherOf(n) {
+  if (n <= 2) return n === 1 ? 'nacht' : 'tag';
+  const r = rng(n * 7919 + 131)(), i = idxOf(n), winter = i >= 6 && i <= 10;
+  if (typeOf(n) === 'finale') return 'nacht';
+  if (winter && r < 0.22) return 'schnee';
+  return r < 0.4 ? 'nacht' : r < 0.62 ? 'tag' : r < 0.8 ? 'abend' : 'regen';
+}
+
 // Ein Level: type normal (eine Szene), liga/land/finale (3 Chancen, 2 Tore nötig)
 export function level(n, pro = {}) {
   const r = rng(n * 9301 + 49297), type = typeOf(n), s = seasonOf(n), i = idxOf(n);
   const tier = club(pro.club || 'SC Breisgau').t;
   const d = Math.min(1, (n - 1) / 110 + (tier - 1) * 0.04);
-  const base = { n, type, season: s, idx: i, last: i === SEASON_LEN };
+  const base = { n, type, season: s, idx: i, last: i === SEASON_LEN, weather: weatherOf(n) };
   if (type === 'normal') {
     let kind = n <= 5 ? TRAIN[n - 1] : TRAIN[Math.floor(r() * TRAIN.length)];
     if (n > 5 && kind === 'konter' && r() < 0.4) kind = 'schuss';

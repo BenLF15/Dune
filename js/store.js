@@ -21,15 +21,21 @@ export const ITEMS = {
     { id: 'neon', name: 'Neon', r: 1, p: 400, c: ['#e6ff5c', '#1b1b22'] }, { id: 'retro', name: 'Retro', r: 1, p: 350, c: ['#c58a4a', '#5b3416'] },
     { id: 'gold', name: 'Gold', r: 2, p: 1000, c: ['#ffd66b', '#9a6a12'] },
   ],
+  celeb: [ // Torjubel
+    { id: 'faust', name: 'Becker-Faust', r: 0, p: 0, e: '✊' }, { id: 'arme', name: 'Arme ausbreiten', r: 0, p: 0, e: '🙌' },
+    { id: 'himmel', name: 'Zum Himmel', r: 1, p: 250, e: '☝️' }, { id: 'flieger', name: 'Flieger', r: 1, p: 300, e: '✈️' },
+    { id: 'knie', name: 'Knierutscher', r: 1, p: 500, e: '🧎' }, { id: 'salto', name: 'Salto', r: 2, p: 1200, e: '🤸' },
+  ],
 };
-export const CATS = [['hair', 'Frisur'], ['hairCol', 'Haarfarbe'], ['skin', 'Haut'], ['boots', 'Schuhe'], ['ball', 'Ball']];
+export const CATS = [['hair', 'Frisur'], ['hairCol', 'Haarfarbe'], ['skin', 'Haut'], ['boots', 'Schuhe'], ['ball', 'Ball'], ['celeb', 'Jubel']];
 export const RAR = ['Bronze', 'Silber', 'Gold'];
 export const find = (cat, id) => ITEMS[cat].find((i) => i.id === id) || ITEMS[cat][0];
 
 const KEY = 'flutlicht-v1';
 const def = () => ({
   level: 1, coins: 0, stars: {}, bags: 1, bagStep: 0, sound: true, vib: true, name: 'Du', tut: 0,
-  look: { hair: 'kurz', hairCol: '#2a1d14', skin: '#e0ac80', boots: '#d6233a', ball: 'klassik' },
+  look: { hair: 'kurz', hairCol: '#2a1d14', skin: '#e0ac80', boots: '#d6233a', ball: 'klassik', celeb: 'faust' },
+  invCam: false, lineW: 1, volFans: 1, volFx: 1,
   pro: null, // Profil: Land, Akademie, Nummer, Verein, Saisons, Kapitän, Statistik
   owned: Object.fromEntries(Object.entries(ITEMS).map(([k, v]) => [k, v.filter((i) => i.p === 0).map((i) => i.id)])),
   cups: {},
