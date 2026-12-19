@@ -163,12 +163,13 @@ export function createGame(canvas, trail, hooks) {
       refs.push({ k, P, pos: P.root.position, vel: V(), face: 0, side: Math.sign(x) });
     });
     const holder = sit.me ? st.ents.find((e) => !e.me && e.team === 0) : st.me;
-    if (sit.me && holder) { holder.pos.set(b.x - toGoal.x * 0.62, 0, b.z - toGoal.z * 0.62); holder.home.copy(holder.pos); }
+    if (holder && !sit.wall) { holder.pos.set(b.x - toGoal.x * 0.62, 0, b.z - toGoal.z * 0.62); holder.home.copy(holder.pos); }
     holder.face = Math.atan2(-holder.pos.x * 0.6, -holder.pos.z); holder.P.root.rotation.y = holder.face;
     palette = [opt.kit[0], opt.kit[0], opt.kit[3], opt.kit[0], opt.oppKit[0], '#2b2b33', '#f4f6fb', opt.kit[1]]; paintCrowd(); crowd.instanceColor.needsUpdate = true;
     ball.vel.set(0, 0, 0); ball.spinT = 0; ball.shot = false; ball.header = false; ball.curved = false; ball.last = holder; ball.lastT = -1;
     take(holder);
-    if (sit.wall) { const f = V(Math.sin(holder.face), 0, Math.cos(holder.face)); placeBall(holder); holder.pos.addScaledVector(f, -1.6); holder.home.copy(holder.pos); ball.recv = 0; }
+    placeBall(holder); ball.recv = 0; // Ball liegt von Anfang an am Fuß des Spielers am Ball
+    if (sit.wall) { const f = V(Math.sin(holder.face), 0, Math.cos(holder.face)); holder.pos.addScaledVector(f, -1.6); holder.home.copy(holder.pos); }
     snapCam();
   }
   /* ---------- Sterne: Sternspieler, Stern im Tor, Stern auf dem Feld ---------- */
@@ -594,7 +595,7 @@ export function createGame(canvas, trail, hooks) {
       }
       if (!st.head && st.headOn) { st.headOn = false; H('onHeadWindow', false); }
       st.slow = lerp(st.slow, want, 1 - Math.pow(0.001, dt));
-      const paused = st.phase === 'play' && myBall() && !st.pend && !st.head;
+      const paused = st.phase === 'play' && myBall() && !st.pend && !st.head && !(ball.recv > 0);
       if (paused !== st.paused) { st.paused = paused; if (!paused) endLook(); H('onPause', paused); }
       const gdt = paused ? 0 : dt * st.slow;
       if ((st.tensT = (st.tensT || 0) - dt) < 0) { st.tensT = 0.5; sfx.tension(st.phase === 'play' ? clamp(1.15 - ball.pos.z / 35, 0, 1) : 0); }

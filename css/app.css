@@ -318,3 +318,5 @@ body.ready #boot{opacity:0;pointer-events:none}
 .hrow b{flex:1}.hrow span{color:var(--mut)}
 .hrow.tro svg{width:24px;height:24px}
 .muted{color:var(--mut)}
+
+#rO{display:flex;flex-direction:column;gap:6px;margin:4px 0 12px}#rO p{display:flex;align-items:center;gap:10px;margin:0;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.06);color:rgba(255,255,255,.55);font-size:14px}#rO p em{font-style:normal;color:rgba(255,255,255,.3)}#rO p span{flex:1}#rO p.on{color:#fff}#rO p.on em,#rO p.on b{color:#ffd23f}

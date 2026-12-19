@@ -24,7 +24,7 @@ if (S.pro && !hasClub(S.pro.club)) {
 }
 for (const c of CATS) if (!S.owned[c[0]]) S.owned[c[0]] = ITEMS[c[0]].filter((i) => i.p === 0).map((i) => i.id);
 // alte App-Caches (frühere Versionen und Projekte) entfernen
-if ('caches' in self) caches.keys().then((ks) => ks.filter((k) => k !== 'flutlicht-v12').forEach((k) => caches.delete(k))).catch(() => {});
+if ('caches' in self) caches.keys().then((ks) => ks.filter((k) => k !== 'flutlicht-v13').forEach((k) => caches.delete(k))).catch(() => {});
 
 const game = createGame($('#gl'), $('#trail'), {
   onResult, onTouch: () => hideHint(), locker: renderLocker,
@@ -166,7 +166,7 @@ function gainXP(n) {
   return `<p class="tot xp"><span>Erfahrung</span><b>+${n} EP</b></p>` + (up ? `<p class="gift">${ico('user')}Erfahrungsstufe ${P.xlv}! +${up * 3} Punkte für deine Werte im Profi-Bereich</p>` : '');
 }
 function win() {
-  const n = R.n, L = R.L, P = S.pro, stars = 1 + (R.starMate || R.starBonus ? 1 : 0) + (R.starMate && R.starBonus ? 1 : 0);
+  const n = R.n, L = R.L, P = S.pro, stars = 1 + (R.starMate ? 1 : 0) + (R.starBonus ? 1 : 0); // nur Level und eingesammelte Sterne zählen, keine Abzüge
   const first = n === S.level, base = L.match ? (L.type === 'finale' ? 250 : 120) : 25 + Math.min(40, Math.floor(n / 5) * 2);
   const coins = (first ? base : Math.round(base / 3)) + R.bonus.reduce((a, b) => a + b[1], 0);
   S.stars[n] = Math.max(S.stars[n] || 0, stars); S.coins += coins;
@@ -183,20 +183,24 @@ function win() {
   save();
   $('#rT').textContent = L.match ? (L.type === 'finale' ? 'Pokalsieg!' : 'Sieg!') : 'Level geschafft';
   $('#rS').innerHTML = [1, 2, 3].map((i) => `<i class="${i <= stars ? 'on' : ''}" style="--d:${i * 0.18}s">★</i>`).join('');
+  const bk = L.scenes[0].star ? L.scenes[0].star.bonus : 'goal';
+  $('#rO').innerHTML = [[L.match ? 'Spiel gewonnen' : 'Level geschafft', true], ['Sternspieler angespielt', R.starMate], [bk === 'goal' ? 'Stern im Tor getroffen' : 'Pass durch den Feldstern', R.starBonus]]
+    .map(([t, on]) => `<p class="${on ? 'on' : ''}"><em>★</em><span>${t}</span><b>${on ? '✓' : '–'}</b></p>`).join('');
   $('#rB').innerHTML = (L.match ? `<p class="fin">Endstand ${R.goals} : ${R.sc - R.goals}</p>` : '') + (R.myGoals ? `<p><span>Deine Tore</span><b>${R.myGoals}</b></p>` : '') + (R.assists ? `<p><span>Vorlagen</span><b>${R.assists}</b></p>` : '') + R.bonus.map((b) => `<p><span>${b[0]}</span><b>+${b[1]}</b></p>`).join('') +
     `<p class="tot"><span>Münzen</span><b>${ico('coin')}+${coins}</b></p>` + xpHtml + (gotBag ? `<p class="gift">${ico('bag')}Neue Tasche bekommen</p>` : '') + extra;
-  $('#rNext').style.display = ''; $('#rRetry').style.display = 'none';
+  $('#rNext').style.display = ''; $('#rRetry').style.display = 'none'; $('#rAgain').style.display = '';
   $('#rNext').textContent = S.pro.pending ? 'Saisonabschluss' : 'Weiter';
   modal('#res', true); sfx.coin(); vib([20, 50, 20]);
 }
 function lose() {
   $('#rT').textContent = 'Niederlage';
-  $('#rS').innerHTML = '';
+  $('#rS').innerHTML = ''; $('#rO').innerHTML = '';
   $('#rB').innerHTML = `<p class="fin">Endstand ${R.goals} : ${R.sc - R.goals}</p><p class="muted">Du brauchst ${R.L.need} Tore aus ${R.L.scenes.length} Chancen. Versuch es nochmal.</p>` + gainXP(20 + R.myGoals * 10); save();
-  $('#rNext').style.display = 'none'; $('#rRetry').style.display = '';
+  $('#rNext').style.display = 'none'; $('#rRetry').style.display = ''; $('#rAgain').style.display = 'none';
   modal('#res', true);
 }
-$('#rNext').onclick = () => { sfx.click(); modal('#res', false); if (S.pro.pending) { show('home'); return; } start(Math.min(S.level, R.n + 1)); };
+$('#rNext').onclick = () => { sfx.click(); modal('#res', false); show('home'); }; // zurück zur Startübersicht, dort das nächste Level starten
+$('#rAgain').onclick = () => { sfx.click(); modal('#res', false); start(R.n); }; // Level wiederholen, z. B. für mehr Sterne
 $('#rRetry').onclick = () => { sfx.click(); modal('#res', false); start(R.n); };
 $('#rHome').onclick = () => { sfx.click(); modal('#res', false); show('home'); };
 $('#hudBack').onclick = () => { sfx.click(); modal('#pause', true); game.pause(true); };
