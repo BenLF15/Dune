@@ -92,7 +92,7 @@ export function makePlayer(o = {}) {
     // Einmalige Aktionen
     act(state, opt = {}) {
       this.state = state; this.st = 0; Object.assign(this, opt);
-      this.dur = { kick: 0.62, pass: 0.5, header: 0.95, tackle: 0.9, dive: 1.1, catch: 0.6, jump: 0.7, cheer: 99, sad: 99, slide: 1.4 }[state] || 1;
+      this.dur = { kick: 0.62, pass: 0.5, header: 0.95, tackle: 0.75, dive: 1.1, catch: 0.6, jump: 0.7, cheer: 99, sad: 99, slide: 1.2, stumble: 0.95, stepover: 0.5, dragback: 0.55, block: 0.45 }[state] || 1;
     },
     busy() { return this.state !== 'loco' && this.st < this.dur; },
     update(dt, speed = 0) {
@@ -175,6 +175,18 @@ export function makePlayer(o = {}) {
       if (v === 0) { T.sLz = 1.45; T.sRz = 1.45; T.sLx = -0.2; T.sRx = -0.2; T.eL = 0.1; T.eR = 0.1; T.tx = -0.15; T.br = Math.sin(t * 2.5) * 0.25; T.hLx = 0.4 * Math.sin(t * 9); T.hRx = -0.4 * Math.sin(t * 9); T.kL = 0.3 + 0.5 * Math.max(0, Math.cos(t * 9)); T.kR = 0.3 + 0.5 * Math.max(0, -Math.cos(t * 9)); T.by = 0.03 * j; }
       else { T.by = j * 0.2; T.sRx = -2.9; T.sRz = 0.2; T.eR = 0.3; T.sLx = 0.2; T.sLz = 0.2; T.eL = 1.6 + 0.4 * j; T.kL = 0.3 + 0.4 * j; T.kR = 0.3 + 0.4 * j; T.hLx = 0.15; T.tx = -0.1; }
     },
+    // Zweikampf verloren: ins Straucheln, Arme zum Ausbalancieren, wieder fangen
+    stumble(t) { const a = sm(seg(t, 0, 0.18)), r = sm(seg(t, 0.55, 0.95)), w = a * (1 - r), f = Math.sin(t * 14);
+      T.tx = 0.65 * w; T.by = -0.16 * w; T.br = 0.18 * f * w; T.tz = 0.1 * f * w; T.sLz = 0.4 + 0.9 * w; T.sRz = 0.4 + 0.9 * w; T.sLx = -0.9 * w * (1 + f * 0.3); T.sRx = -0.5 * w; T.eL = 0.3; T.eR = 0.5;
+      T.hLx = 0.7 * w + 0.3 * f * w; T.kL = 0.9 * w; T.hRx = -0.2 * w; T.kR = 0.5 * w; T.hx = 0.3 * w; },
+    // Übersteiger: ein Bein kreist über den Ball, Oberkörper täuscht zur anderen Seite
+    stepover(t) { const a = seg(t, 0, 0.45), c = Math.sin(a * Math.PI), s = this.side || 1;
+      if (s > 0) { T.hRx = 0.55 * c; T.hRz = 0.65 * Math.sin(a * Math.PI * 2) * c + 0.3 * c; T.kR = 0.7 * c; T.kL = 0.35; } else { T.hLx = 0.55 * c; T.hLz = 0.65 * Math.sin(a * Math.PI * 2) * c + 0.3 * c; T.kL = 0.7 * c; T.kR = 0.35; }
+      T.tw = 0.45 * s * c; T.br = -0.18 * s * c; T.sLz = 0.6; T.sRz = 0.6; T.eL = 0.6; T.eR = 0.6; T.by = -0.06; T.tx = 0.15; },
+    // Zurückziehen: Sohle auf den Ball, Ball nach hinten ziehen
+    dragback(t) { const a = sm(seg(t, 0, 0.2)), b = sm(seg(t, 0.2, 0.5)); T.hRx = 0.7 * a - 0.5 * b; T.kR = 0.25 + 0.6 * b; T.aR = 0.5 * a; T.kL = 0.35; T.tx = -0.12 * b + 0.1 * a; T.sLz = 0.5; T.sRz = 0.5; T.eL = 0.6; T.eR = 0.6; T.by = -0.05; },
+    // Pass abgefangen: Bein in den Passweg
+    block(t) { const a = Math.sin(seg(t, 0, 0.45) * Math.PI); T.hLx = 0.9 * a; T.kL = 0.25; T.hLz = 0.35 * a; T.kR = 0.5 * a; T.by = -0.1 * a; T.tx = 0.25 * a; T.sLz = 0.7 * a; T.sRz = 0.7 * a; },
     sad(t) { T.sLx = -2.5; T.sRx = -2.5; T.sLz = 0.55; T.sRz = 0.55; T.eL = 2.3; T.eR = 2.3; T.tx = 0.25 + Math.sin(t) * 0.03; T.hx = 0.3; T.kL = 0.12; T.kR = 0.12; },
     slide(t) { const a = seg(t, 0, 0.2); T.by = -0.45 * a; T.bp = -0.5 * a; T.kL = 2.2 * a; T.kR = 2.2 * a; T.hLx = -0.2; T.hRx = -0.2; T.sLz = 1.3; T.sRz = 1.3; T.sLx = -0.6; T.sRx = -0.6; T.tx = -0.4; },
   };

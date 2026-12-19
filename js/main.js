@@ -24,13 +24,14 @@ if (S.pro && !hasClub(S.pro.club)) {
 }
 for (const c of CATS) if (!S.owned[c[0]]) S.owned[c[0]] = ITEMS[c[0]].filter((i) => i.p === 0).map((i) => i.id);
 // alte App-Caches (frühere Versionen und Projekte) entfernen
-if ('caches' in self) caches.keys().then((ks) => ks.filter((k) => k !== 'flutlicht-v9').forEach((k) => caches.delete(k))).catch(() => {});
+if ('caches' in self) caches.keys().then((ks) => ks.filter((k) => k !== 'flutlicht-v10').forEach((k) => caches.delete(k))).catch(() => {});
 
 const game = createGame($('#gl'), $('#trail'), {
   onResult, onTouch: () => hideHint(), locker: renderLocker,
   onBanner: (t) => banner(t, 'sub'),
   onPossession: (p) => { $('#meter').classList.toggle('on', p === 1); if (p !== 1) $('#meter i').style.width = '0'; if (p === 0) setTimeout(tutorial, 350); },
   onOppHold: (v) => { $('#meter i').style.width = Math.min(100, v * 100) + '%'; },
+  onStar: (k) => { if (!R) return; if (k === 'mate') R.starMate = true; else R.starBonus = true; renderStarObj(); banner(k === 'mate' ? 'Stern geholt!' : 'Bonusstern!', 'sub'); },
   onPause: (on) => $('#pauseCue').classList.toggle('on', on),
   onLook: (on) => { $('#pauseCue').classList.toggle('look', on); if (on) hideHint(); },
   onHeadWindow: (on) => { $('#headCue').classList.toggle('on', on); if (on) { hideHint(); vib(20); } },
@@ -108,7 +109,7 @@ function start(n) {
   if (!S.pro) return openOnb();
   const L = level(n, S.pro), kit = L.type === 'land' ? nationKit() : clubKit();
   const oppKit = versus(kit, L.match ? L.opp.kit : BIBS);
-  R = { n, L, kit, oppKit, sc: 0, goals: 0, tries: 0, bonus: [], busy: false, myGoals: 0, assists: 0 };
+  R = { starMate: false, starBonus: false, n, L, kit, oppKit, sc: 0, goals: 0, tries: 0, bonus: [], busy: false, myGoals: 0, assists: 0 };
   show('play');
   const [a, b] = label(L);
   $('#hudLvl').textContent = L.match ? a : 'Level ' + n;
@@ -127,8 +128,15 @@ function loadScene() {
   const sit = R.L.scenes[R.sc]; R.busy = false;
   const acad = academy(S.pro);
   game.play(sit, { look: S.look, kit: R.kit, oppKit: R.oppKit, number: S.pro.number, name: S.pro.name, captain: S.pro.captain && R.L.type !== 'land', perk: acad && acad.perk, attr: Object.fromEntries(ATTR.map(([k]) => [k, (S.pro.attr[k] - ATTR_MIN) / (ATTR_MAX - ATTR_MIN)])) });
+  renderStarObj();
   if (R.L.match) banner(`Chance ${R.sc + 1} von ${R.L.scenes.length}`, 'sub');
   setTimeout(tutorial, 700);
+}
+// Sterne: 1 = Level geschafft, 2 = Sternspieler angespielt, 3 = zusätzlich Stern im Tor getroffen bzw. Pass durch den Feldstern
+function renderStarObj() {
+  const sc = R.L.scenes[Math.min(R.sc, R.L.scenes.length - 1)], b = sc.star ? sc.star.bonus : 'goal';
+  $('#starObj').innerHTML = [['Sieg', R.L.match ? 'Spiel gewinnen' : 'Level schaffen', false], ['mate', 'Sternspieler anspielen', R.starMate], ['bonus', b === 'goal' ? 'Stern im Tor treffen' : 'Pass durch den Feldstern', R.starBonus]]
+    .map(([k, t, on]) => `<span class="${on ? 'on' : ''}"><em>★</em>${t}</span>`).join('');
 }
 function updScore() { $('#score .s').textContent = `${R.goals} : ${Math.max(0, R.sc - R.goals)}`; }
 function onResult(r) {
@@ -156,7 +164,7 @@ function gainXP(n) {
   return `<p class="tot xp"><span>Erfahrung</span><b>+${n} EP</b></p>` + (up ? `<p class="gift">${ico('user')}Erfahrungsstufe ${P.xlv}! +${up * 3} Punkte für deine Werte im Profi-Bereich</p>` : '');
 }
 function win() {
-  const n = R.n, L = R.L, P = S.pro, stars = L.match ? (R.goals >= 3 ? 3 : 2) : R.tries === 0 ? 3 : R.tries <= 2 ? 2 : 1;
+  const n = R.n, L = R.L, P = S.pro, stars = 1 + (R.starMate || R.starBonus ? 1 : 0) + (R.starMate && R.starBonus ? 1 : 0);
   const first = n === S.level, base = L.match ? (L.type === 'finale' ? 250 : 120) : 25 + Math.min(40, Math.floor(n / 5) * 2);
   const coins = (first ? base : Math.round(base / 3)) + R.bonus.reduce((a, b) => a + b[1], 0);
   S.stars[n] = Math.max(S.stars[n] || 0, stars); S.coins += coins;

@@ -39,6 +39,11 @@ export function situation(r, d, kind) {
     const k = 2 + Math.round(d * 2);
     for (let i = 0; i < k; i++) L.defs.push({ x: R(r, -12, 12), z: R(r, 8, 22) });
   }
+  // Sterne: ein Mitspieler trägt einen Stern (anspielen = 2. Stern); 3. Stern: Stelle im Tor treffen oder Pass durch den Stern auf dem Feld
+  const cands = [...L.mates.map((m, i) => ({ i, p: m })), ...(L.me ? [{ i: -1, p: L.me }] : [])].filter((c) => !(L.me && c.i === 0 && kind === 'flanke'));
+  const sm = cands[Math.floor(r() * cands.length)] || { i: 0, p: L.mates[0] };
+  if (r() < 0.5 || kind === 'freistoss') L.star = { mate: sm.i, bonus: 'goal', gx: (r() < 0.5 ? -1 : 1) * R(r, 1.2, 3.0), gy: R(r, 0.5, 1.9) };
+  else { const t = R(r, 0.4, 0.6), side = r() < 0.5 ? -1 : 1; L.star = { mate: sm.i, bonus: 'field', fx: L.ball.x + (sm.p.x - L.ball.x) * t + side * R(r, 0, 1.2), fz: L.ball.z + (sm.p.z - L.ball.z) * t }; }
   // niemand auf dem Ball oder direkt neben einem Mitspieler
   const mine = [L.ball, ...(L.me ? [L.me] : []), ...L.mates];
   L.defs = L.defs.filter((p) => p.z > 4 && Math.hypot(p.x - L.ball.x, p.z - L.ball.z) > 4 && far(p, L.mates, 1.4));
