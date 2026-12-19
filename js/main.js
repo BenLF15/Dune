@@ -24,11 +24,12 @@ if (S.pro && !hasClub(S.pro.club)) {
 }
 for (const c of CATS) if (!S.owned[c[0]]) S.owned[c[0]] = ITEMS[c[0]].filter((i) => i.p === 0).map((i) => i.id);
 // alte App-Caches (frühere Versionen und Projekte) entfernen
-if ('caches' in self) caches.keys().then((ks) => ks.filter((k) => k !== 'flutlicht-v15').forEach((k) => caches.delete(k))).catch(() => {});
+if ('caches' in self) caches.keys().then((ks) => ks.filter((k) => k !== 'flutlicht-v16').forEach((k) => caches.delete(k))).catch(() => {});
 
 const game = createGame($('#gl'), $('#trail'), {
   onResult, onTouch: () => hideHint(), locker: renderLocker,
   onBanner: (t) => banner(t, 'sub'),
+  onRate: (t) => banner(t, 'rate'),
   onPossession: (p) => { $('#meter').classList.toggle('on', p === 1); if (p !== 1) $('#meter i').style.width = '0'; if (p === 0) setTimeout(tutorial, 350); },
   onOppHold: (v) => { $('#meter i').style.width = Math.min(100, v * 100) + '%'; },
   onStar: (k) => { if (!R) return; if (k === 'mate') R.starMate = true; else R.starBonus = true; renderStarObj(); $('#obj').classList.add('gone'); $('#starObj').classList.remove('gone'); clearTimeout(infoT); infoT = setTimeout(() => $('#starObj').classList.add('gone'), 1800); banner(k === 'mate' ? 'Stern geholt!' : 'Bonusstern!', 'sub'); },
@@ -125,7 +126,7 @@ function start(n) {
   loadScene(); updScore();
 }
 function loadScene() {
-  const sit = R.L.scenes[R.sc]; R.busy = false;
+  const sit = R.L.scenes[R.sc]; R.busy = false; R.rewound = false;
   const acad = academy(S.pro);
   game.play(sit, { look: S.look, kit: R.kit, oppKit: R.oppKit, number: S.pro.number, name: S.pro.name, captain: S.pro.captain && R.L.type !== 'land', perk: acad && acad.perk, attr: Object.fromEntries(ATTR.map(([k]) => [k, (S.pro.attr[k] - ATTR_MIN) / (ATTR_MAX - ATTR_MIN)])) });
   renderStarObj(); flashInfo(2600);
@@ -149,6 +150,21 @@ function onResult(r) {
     if (r.me) R.myGoals++; if (r.assist) R.assists++;
     if (r.corner) R.bonus.push(['Lattenkreuz', 15]); if (r.curve) R.bonus.push(['Mit Effet', 10]); if (r.header) R.bonus.push(['Kopfball', 15]);
   } else sfx.fail();
+  if (kind !== 'goal' && !R.rewound && game.canRewind()) return offerRewind(r);
+  settle(r);
+}
+// Zurückspulen: einmal pro Versuch zur letzten Entscheidung am Ball zurück
+let rwT = 0;
+function offerRewind(r) {
+  const el = $('#rewind'); el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+  const done = (use) => { clearTimeout(rwT); el.classList.remove('on'); el.onclick = null; $('#rwX').onclick = null;
+    if (use && game.rewind()) { R.rewound = true; R.busy = false; R.starMate = game.st.starGot.mate; R.starBonus = game.st.starGot.bonus; renderStarObj(); sfx.click(); }
+    else settle(r); };
+  el.onclick = (e) => { e.stopPropagation(); done(e.target.closest('#rwX') ? false : true); };
+  rwT = setTimeout(() => done(false), 3200);
+}
+function settle(r) {
+  const kind = r.kind;
   if (R.L.match) {
     if (kind === 'goal') R.goals++;
     R.sc++; setTimeout(updScore, 600);
@@ -274,7 +290,7 @@ function tutorial() {
   const toMate = (k === 'pass' && ownIsMe && game.st.clock < 8 && R.tries < 2) || (k === 'flanke' && !ownIsMe) || (k === 'konter' && ownIsMe && game.ball.owner.pos.z > 28);
   const to = toMate && h.mate ? h.mate : h.goal, el = $('#hint');
   el.style.setProperty('--x0', h.ball.x + 'px'); el.style.setProperty('--y0', h.ball.y + 'px'); el.style.setProperty('--x1', to.x + 'px'); el.style.setProperty('--y1', to.y + 'px');
-  $('#hintT').textContent = k === 'flanke' && !ownIsMe ? 'Flanke: wische zu dir in den Strafraum' : toMate ? 'Wische zum Mitspieler' : k === 'freistoss' ? 'Wische im Bogen für Effet' : 'Wische Richtung Tor';
+  $('#hintT').textContent = k === 'flanke' && !ownIsMe ? 'Flanke: schnell zu dir in den Strafraum wischen' : toMate ? 'Zieh eine Linie: der Ball folgt ihr' : k === 'freistoss' ? 'Wische im Bogen für Effet' : 'Wische Richtung Tor';
   el.classList.add('on');
 }
 function hideHint() { $('#hint').classList.remove('on'); }

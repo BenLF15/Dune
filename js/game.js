@@ -128,7 +128,7 @@ export function createGame(canvas, trail, hooks) {
   const burst = (x, y, z) => { cp.forEach((c) => { c.p.set(x + rnd(-1, 1), y, z + rnd(-1, 1)); c.v.set(rnd(-5, 5), rnd(6, 12), rnd(-2, 6)); }); conf.visible = true; confT = 3.5; };
 
   /* ---------- Zustand ---------- */
-  const ball = { pos: V(0, BR, 10), vel: V(), spin: V(), spinT: 0, rotAx: V(1, 0, 0), rotW: 0, recv: 0, nudge: null, owner: null, last: null, lastT: 0, shot: false, header: false, curved: false };
+  const ball = { pos: V(0, BR, 10), vel: V(), spin: V(), spinT: 0, rotAx: V(1, 0, 0), rotW: 0, recv: 0, nudge: null, owner: null, last: null, lastT: 0, shot: false, header: false, curved: false, path: null, rate: null };
   const st = { mode: 'menu', phase: 'menu', ents: [], keeper: null, me: null, t: 0, clock: 0, slow: 1, head: null, oppHold: 0, press: 0, setPiece: false, camP: V(0, 4, 30), camT: V(0, 1, 10), perk: '', diff: 0, endT: 0, goalBy: null, assist: null, pend: null, receiver: null, poss: -2, headOn: false, kpts: null, acts: [], yaw: 0, camUp: 0, paused: false, look: null };
   const A = { pre: 0, pow: 0, spd: 0, sta: 0, head: 0, pas: 0 }; // Spielerwerte 0..1
   const refs = [];
@@ -167,7 +167,7 @@ export function createGame(canvas, trail, hooks) {
     if (holder && !sit.wall) { holder.pos.set(b.x - toGoal.x * 0.62, 0, b.z - toGoal.z * 0.62); holder.home.copy(holder.pos); }
     holder.face = Math.atan2(-holder.pos.x * 0.6, -holder.pos.z); holder.P.root.rotation.y = holder.face;
     palette = [opt.kit[0], opt.kit[0], opt.kit[3], opt.kit[0], opt.oppKit[0], '#2b2b33', '#f4f6fb', opt.kit[1]]; paintCrowd(); crowd.instanceColor.needsUpdate = true;
-    ball.vel.set(0, 0, 0); ball.spinT = 0; ball.shot = false; ball.header = false; ball.curved = false; ball.last = holder; ball.lastT = -1;
+    ball.vel.set(0, 0, 0); ball.spinT = 0; ball.shot = false; ball.header = false; ball.curved = false; ball.last = holder; ball.lastT = -1; ball.path = null; ball.rate = null; st.snap = null; pathMesh.visible = false;
     take(holder);
     placeBall(holder); ball.recv = 0; // Ball liegt von Anfang an am Fuß des Spielers am Ball
     if (sit.wall) { const f = V(Math.sin(holder.face), 0, Math.cos(holder.face)); holder.pos.addScaledVector(f, -1.6); holder.home.copy(holder.pos); }
@@ -223,6 +223,7 @@ export function createGame(canvas, trail, hooks) {
     const own = ball.owner;
     if (st.head) out.copy(st.head.e.pos).lerp(ball.pos, 0.35);
     else if (own) out.set(own.pos.x + Math.sin(own.face) * 0.8 + own.vel.x * 0.25, 0, own.pos.z + Math.cos(own.face) * 0.8 + own.vel.z * 0.25);
+    else if (ball.path) { const e = ball.path.pts[ball.path.pts.length - 1]; out.set(lerp(ball.pos.x, e.x, 0.45), 0, lerp(ball.pos.z, e.z, 0.45)); }
     else out.set(ball.pos.x + ball.vel.x * 0.28, 0, ball.pos.z + ball.vel.z * 0.28);
     out.x = clamp(out.x, -32, 32); out.z = clamp(out.z, 0.5, FL - 0.5); out.y = 0; return out;
   }
@@ -272,7 +273,7 @@ export function createGame(canvas, trail, hooks) {
     ctx.clearRect(0, 0, trail.width, trail.height); trail.style.opacity = 1; if (!path || path.length < 2) return; const k = trail.width / innerWidth;
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     for (let p = 0; p < 2; p++) { ctx.beginPath(); path.forEach((q, i) => (i ? ctx.lineTo(q.x * k, q.y * k) : ctx.moveTo(q.x * k, q.y * k))); ctx.strokeStyle = p ? 'rgba(255,255,255,.95)' : 'rgba(201,242,74,.45)'; ctx.lineWidth = (p ? 5 : 16) * k; ctx.stroke(); }
-    const l = path[path.length - 1], fsA = !st.head && fieldStarAt(l.x, l.y), m = st.head || fsA ? null : mateAt(l.x, l.y); aimRing.visible = !!m || fsA; if (fsA) aimRing.position.set(st.star.fx, 0.03, st.star.fz); else if (m) aimRing.position.set(m.pos.x, 0.03, m.pos.z);
+    const l = path[path.length - 1], g = st.head ? null : onGround(l.x, l.y); aimRing.visible = !!g; if (g) aimRing.position.set(clamp(g.x, -33.5, 33.5), 0.03, clamp(g.z, 0.4, FL - 0.4));
   }
   function mateAt(x, y) {
     let best = null, bd = 1e9; const own = ball.owner;
@@ -280,13 +281,59 @@ export function createGame(canvas, trail, hooks) {
     if (!best) { const g = onGround(x, y); if (g) mates().forEach((m) => { if (m === own) return; const d = g.distanceTo(m.pos); if (d < 3.4 && d < bd) { bd = d; best = m; } }); }
     return best;
   }
-  // Wischen auf den Feldstern: flacher Pass durch den Stern zum Sternspieler
-  function fieldStarAt(x, y) {
-    if (!st.star || st.star.bonus !== 'field' || st.starGot.bonus || !myBall()) return false;
-    const sp = V(st.star.fx, 0, st.star.fz), s = screenOf(sp.clone().setY(0.5)); if (Math.hypot(s.x - x, s.y - y) < Math.max(60, innerWidth * 0.12)) return true;
-    const g = onGround(x, y); return !!g && g.distanceTo(sp) < 3.2;
-  }
   const nearMate = (p) => { let b = null, bd = 1e9; mates().forEach((m) => { if (m === ball.owner) return; const d = m.pos.distanceTo(p); if (d < bd) { bd = d; b = m; } }); return b; };
+  /* ---------- Pass entlang der gezogenen Linie: der Ball geht genau dorthin, auch in den freien Raum ---------- */
+  const pathMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide });
+  const pathMesh = new THREE.Mesh(new THREE.BufferGeometry(), pathMat); pathMesh.renderOrder = 4; pathMesh.visible = false; scene.add(pathMesh);
+  function ribbon(pts, from) { // flaches Band auf dem Rasen, ab dem Ball
+    const pos = [], idx = []; let n = 0;
+    for (let i = from; i < pts.length; i++) {
+      const a = pts[Math.max(from, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1, w = 0.13 * (i === pts.length - 1 ? 0.5 : 1);
+      pos.push(pts[i].x - dz / l * w, 0.035, pts[i].z + dx / l * w, pts[i].x + dz / l * w, 0.035, pts[i].z - dx / l * w);
+      if (n) idx.push(2 * n - 2, 2 * n - 1, 2 * n, 2 * n - 1, 2 * n + 1, 2 * n); n++;
+    }
+    const g = pathMesh.geometry; g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeBoundingSphere(); pathMesh.visible = n > 1;
+  }
+  function groundPath(p) { // Bildschirmpunkte auf den Rasen projizieren, glätten
+    const raw = [flat(ball.pos.clone())];
+    for (const q of p) { const g = onGround(q.x, q.y); if (!g) continue; g.x = clamp(g.x, -33.5, 33.5); g.z = clamp(g.z, 0.4, FL - 0.4); if (g.distanceTo(raw[raw.length - 1]) > 0.6) raw.push(g); }
+    if (raw.length < 2 || !onGround(p[p.length - 1].x, p[p.length - 1].y)) return null;
+    const sm = raw.map((q, i) => i === 0 || i === raw.length - 1 ? q.clone() : q.clone().add(raw[i - 1]).add(raw[i + 1]).multiplyScalar(1 / 3));
+    return sm;
+  }
+  const pathInfo = (pts) => { const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + pts[i].distanceTo(pts[i - 1])); return { pts, cum, L: cum[cum.length - 1] }; };
+  function pathAt(P, s, out = V()) {
+    s = clamp(s, 0, P.L); let i = 1; while (i < P.cum.length - 1 && P.cum[i] < s) i++;
+    const a = P.pts[i - 1], b = P.pts[i], t = (s - P.cum[i - 1]) / Math.max(1e-6, P.cum[i] - P.cum[i - 1]); P.i = i;
+    return out.set(lerp(a.x, b.x, t), 0, lerp(a.z, b.z, t));
+  }
+  const pathV = (P, s) => Math.max(2.2, P.v0 * Math.sqrt(Math.max(0, 1 - s / P.L))); // gleichmäßig auslaufend
+  function pathReach(e, P) { // wann und wo erreicht ein Spieler den Ball auf der Linie?
+    let s = P.s, t = 0; const q = V();
+    while (s < P.L) { s += pathV(P, s) * 0.05; t += 0.05; pathAt(P, s, q); if (Math.hypot(q.x - e.pos.x, q.z - e.pos.z) <= e.max * t + 0.4) return { t, q: q.clone() }; }
+    const end = P.pts[P.pts.length - 1]; return { t: t + Math.hypot(end.x - e.pos.x, end.z - e.pos.z) / e.max, q: end.clone() };
+  }
+  function linePass(from, pts, loft) {
+    let P = pathInfo(pts); const end = pts[pts.length - 1];
+    if (P.L > 27 || loft) { const to = nearMate(end) || mates().find((m) => m !== from); return pass(from, to, { at: end }); } // weite Bälle hoch, Ziel bleibt der Endpunkt
+    const aimP = pathAt(P, Math.min(P.L, 2.5)); faceTo(from, aimP); const ru = runup(from, aimP, 0.2);
+    sched(ru, () => from.P.act('pass', { kickFoot: 1 }));
+    ribbon(pts, 0);
+    later(from, ru + 0.21, () => {
+      pts[0] = flat(ball.pos.clone()); P = pathInfo(pts);
+      const T = P.L / 12 + 0.45; P.v0 = clamp(2 * P.L / T, 11, 24) * (st.perk === 'pass' ? 1.08 : 1) * (1 + 0.1 * A.pas); P.s = 0;
+      release0(from); ball.path = P; ball.rate = { from, L: P.L }; const t0 = pathAt(P, 0.5).sub(pts[0]).normalize(); ball.vel.set(t0.x * P.v0, 0, t0.z * P.v0); spinBall(t0, 0);
+      let best = null, bt = 1e9; mates().forEach((m) => { if (m === from) return; const r = pathReach(m, P); if (r.t < bt) { bt = r.t; best = m; } });
+      st.receiver = best; if (best) best.recvT = 2 * P.L / P.v0 + 2.5; sfx.pass(); vib(15);
+    });
+  }
+  function pathStep(h) {
+    const P = ball.path, v = pathV(P, P.s); P.s += v * h;
+    if (P.s >= P.L) { const e = P.pts[P.pts.length - 1], d = flat(e.clone().sub(P.pts[Math.max(0, P.pts.length - 2)])).normalize(); ball.pos.set(e.x, BR, e.z); ball.vel.set(d.x * 1.6, 0, d.z * 1.6); ball.path = null; pathMesh.visible = false; return; }
+    const q = pathAt(P, P.s), a = P.pts[P.i - 1], b = P.pts[P.i], d = flat(b.clone().sub(a)).normalize();
+    ball.pos.set(q.x, BR, q.z); ball.vel.set(d.x * v, 0, d.z * v);
+    if (P.i - 1 !== P.rib) { P.rib = P.i - 1; const rest = [q.clone(), ...P.pts.slice(P.i)]; ribbon(rest, 0); }
+  }
   function release(p) {
     const a = p[0], b = p[p.length - 1], dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy);
     if (len < 40) return;
@@ -298,10 +345,9 @@ export function createGame(canvas, trail, hooks) {
     const gA = screenOf(V(-3.9, -0.2, 0)), gB = screenOf(V(3.9, 2.9, 0)), pad = 28;
     const inGoal = b.x > Math.min(gA.x, gB.x) - pad && b.x < Math.max(gA.x, gB.x) + pad && b.y > gB.y - pad * 2 && b.y < gA.y + pad && dy < -30;
     const cand = mateAt(b.x, b.y), mD = cand ? Math.hypot(...(() => { const q = screenOf(cand.pos.clone().setY(0.9)); return [q.x - b.x, q.y - b.y]; })()) : 1e9;
-    const shootFirst = inGoal && (!cand || (mD > 34 && speed > 0.55) || speed > 1.6);
-    if (!shootFirst && fieldStarAt(b.x, b.y)) return pass(ball.owner, st.starEnt && st.starEnt !== ball.owner ? st.starEnt : nearMate(V(st.star.fx, 0, st.star.fz)), { via: V(st.star.fx, 0, st.star.fz) });
-    const m = shootFirst ? null : cand;
-    if (m) return pass(ball.owner, m);
+    const gEnd = onGround(b.x, b.y), behindLine = !gEnd || gEnd.z < 0.8; // Linie endet im Tor: das ist ein Schuss
+    const shootFirst = inGoal && (behindLine || !cand || (mD > 34 && speed > 0.55) || speed > 1.6);
+    if (!shootFirst) { const g = groundPath(p); if (g && pathInfo(g).L > 2.5) return linePass(ball.owner, g, speed > 1.3 && inBox(g[g.length - 1]) && !inBox(ball.pos)); } // schnell in den Strafraum gewischt = Flanke
     if (dy > -30) return;
     if (speed < 0.4 && len > 110 && !st.setPiece) return chip(ball.owner, V(tg.x, 0, 0));
     shoot(ball.owner, V(tg.x + curve * 0.3, clamp(tg.y, 0.05, 6), 0), curve, clamp(speed, 0.4, 4));
@@ -340,7 +386,7 @@ export function createGame(canvas, trail, hooks) {
   const inBox = (p) => Math.abs(p.x) < 20.2 && p.z < 16.5;
   function pass(from, to, o = {}) {
     if (!from || !to) return;
-    let lead = to.pos.clone().addScaledVector(to.vel, 0.6); lead.y = 0;
+    let lead = o.at ? o.at.clone() : to.pos.clone().addScaledVector(to.vel, 0.6); lead.y = 0;
     if (o.via) { const d = flat(o.via.clone().sub(ball.pos)), L = Math.max(d.length() + 2, Math.hypot(lead.x - ball.pos.x, lead.z - ball.pos.z)); lead = ball.pos.clone().setY(0).addScaledVector(d.normalize(), L); lead.x = clamp(lead.x, -33, 33); lead.z = clamp(lead.z, 1, FL - 1); }
     const fs = st.star && st.star.bonus === 'field' && !st.starGot.bonus ? V(st.star.fx, 0, st.star.fz) : null, throughStar = !!o.via || (fs && segDist(fs, flat(ball.pos.clone()), lead) < 2);
     const dist0 = Math.hypot(lead.x - ball.pos.x, lead.z - ball.pos.z);
@@ -400,6 +446,8 @@ export function createGame(canvas, trail, hooks) {
     if (ball.shot && ball.last && ball.last.team === 0 && e.team === 1 && !e.gk) H('onBanner', e.wall ? 'Geblockt' : 'Abgefangen');
     if (ball.last && ball.last.team === 0 && e.team === 0 && e !== ball.last) st.assist = ball.last;
     if (st.starEnt === e && ball.last && ball.last.team === 0 && ball.last !== e) gotStar('mate');
+    if (ball.rate && e.team === 0 && e !== ball.rate.from && !e.gk) { const L = ball.rate.L; H('onRate', L > 24 ? 'Stark!' : L > 14 ? 'Gut' : 'Nett'); }
+    ball.path = null; ball.rate = null; pathMesh.visible = false;
     ball.owner = e; e.tricked = false; ball.recv = 0.22; ball.nudge = null; ball.vel.set(0, 0, 0); ball.spinT = 0; ball.shot = false; st.head = null; st.receiver = null; st.oppHold = 0; st.press = 0;
     e.vel.multiplyScalar(0.3); setPoss(e.team);
     if (e.gk) return end('save', 'Torwart hält');
@@ -413,7 +461,7 @@ export function createGame(canvas, trail, hooks) {
 
   /* ---------- Ende ---------- */
   function end(kind, text) {
-    if (st.phase !== 'play') return; st.phase = 'end'; st.slow = 1; st.head = null; st.pend = null; H('onHeadWindow', false);
+    if (st.phase !== 'play') return; st.phase = 'end'; st.slow = 1; st.head = null; st.pend = null; ball.path = null; pathMesh.visible = false; H('onHeadWindow', false);
     const good = kind === 'goal';
     if (good) {
       cu.uCheer.value = 1; sfx.cheer(1); burst(ball.pos.x, 2, -1); vib([30, 40, 60]);
@@ -422,9 +470,25 @@ export function createGame(canvas, trail, hooks) {
     H('onResult', { kind, text, header: good && ball.header, corner: good && Math.abs(ball.pos.x) > 2.6 && ball.pos.y > 1.5, curve: good && ball.curved, me: good && st.goalBy === st.me, assist: good && st.goalBy !== st.me && st.assist === st.me });
   }
 
+  /* ---------- Zurückspulen: zurück zur letzten Entscheidung am Ball ---------- */
+  const SPR = () => [sOver, sGoal, sField, sFieldRing];
+  function takeSnap() {
+    st.snap = { ents: st.ents.map((e) => ({ e, pos: e.pos.clone(), vel: e.vel.clone(), face: e.face, home: e.home.clone() })), owner: ball.owner, bpos: ball.pos.clone(), clock: st.clock, got: { ...st.starGot }, vis: SPR().map((m) => m.visible), setPiece: st.setPiece, poss: st.poss, assist: st.assist };
+  }
+  function rewind() {
+    const S = st.snap; if (!S) return false;
+    S.ents.forEach((o) => { const e = o.e; e.pos.copy(o.pos); e.vel.copy(o.vel); e.face = o.face; e.home.copy(o.home); e.P.root.rotation.y = e.face; e.P.state = 'loco'; e.trick = null; e.slideV = null; e.runup = null; e.dived = false; e.guess = null; });
+    st.phase = 'play'; st.inNet = false; netHit = null; st.acts = []; st.pend = null; st.head = null; st.headOn = false; st.receiver = null; st.oppHold = 0; st.press = 0; st.tackle = false; st.slow = 1; st.goalBy = null; st.endT = 0;
+    st.clock = S.clock; st.setPiece = S.setPiece; st.starGot = { ...S.got }; SPR().forEach((m, i) => { m.visible = S.vis[i]; m.material.opacity = 1; }); st.assist = S.assist;
+    ball.path = null; ball.rate = null; pathMesh.visible = false; ball.vel.set(0, 0, 0); ball.spinT = 0; ball.shot = false; ball.header = false; ball.curved = false; ball.nudge = null; ball.recv = 0;
+    ball.owner = S.owner; ball.last = S.owner; ball.lastT = -1; ball.pos.copy(S.bpos); setPoss(S.poss);
+    st.paused = false; H('onOppHold', 0); H('onHeadWindow', false); sfx.whistle(); return true;
+  }
+
   /* ---------- KI ---------- */
   function intercept(e) { // Wo erreicht der Spieler den Ball zuerst?
     if (ball.owner) return flat(ball.owner.pos);
+    if (ball.path) return pathReach(e, ball.path).q;
     const p = ball.pos.clone(), v = ball.vel.clone(), h = 0.05;
     for (let t = h; t < 3; t += h) { stepBall(p, v, h); if (p.y < 1.1 && Math.hypot(p.x - e.pos.x, p.z - e.pos.z) <= e.max * t + 0.4) return flat(p); }
     return flat(p);
@@ -554,9 +618,9 @@ export function createGame(canvas, trail, hooks) {
     }
     const n = 5, h = dt / n, ks = st.phase === 'play' && ball.pos.z < 6 ? keeperShape() : null;
     for (let i = 0; i < n; i++) {
-      if (ball.spinT > 0) { ball.vel.addScaledVector(ball.spin, h); ball.spinT -= h; }
       const pz = ball.pos.z;
-      stepBall(ball.pos, ball.vel, h);
+      if (ball.path) pathStep(h);
+      else { if (ball.spinT > 0) { ball.vel.addScaledVector(ball.spin, h); ball.spinT -= h; } stepBall(ball.pos, ball.vel, h); }
       if (st.phase !== 'play') { netClamp(); continue; }
       if (pz >= 0 && ball.pos.z < 0) {
         const ax = Math.abs(ball.pos.x);
@@ -568,8 +632,8 @@ export function createGame(canvas, trail, hooks) {
       }
       if (Math.abs(ball.pos.x) > 34.2 || ball.pos.z > FL + 0.2) { end('out', 'Aus'); continue; }
       if (st.star && st.star.bonus === 'field' && !st.starGot.bonus && !ball.shot && ball.last && ball.last.team === 0 && Math.hypot(ball.pos.x - st.star.fx, ball.pos.z - st.star.fz) < 1.5) gotStar('bonus');
-      if (ks && contactKeeper(ks)) continue;
-      if (contactPlayers()) continue;
+      if (ks && contactKeeper(ks)) { ball.path = null; pathMesh.visible = false; continue; }
+      if (contactPlayers()) { ball.path = null; pathMesh.visible = false; continue; }
     }
   }
   function netClamp() { if (st.inNet && ball.pos.z > -0.2) { ball.pos.z = -0.2; ball.vel.z = -Math.abs(ball.vel.z) * 0.3; ball.vel.x *= 0.6; } if (ball.pos.z < -1.75 && Math.abs(ball.pos.x) < GW / 2 + 0.2) { ball.pos.z = -1.75; ball.vel.z *= -0.15; ball.vel.x *= 0.5; } if (ball.pos.z < 0 && ball.pos.y > GH - 0.1 && Math.abs(ball.pos.x) < GW / 2) { ball.pos.y = GH - 0.1; ball.vel.y = -Math.abs(ball.vel.y) * 0.3; } }
@@ -621,7 +685,7 @@ export function createGame(canvas, trail, hooks) {
       if (!st.head && st.headOn) { st.headOn = false; H('onHeadWindow', false); }
       st.slow = lerp(st.slow, want, 1 - Math.pow(0.001, dt));
       const paused = st.phase === 'play' && myBall() && !st.pend && !st.head && !(ball.recv > 0);
-      if (paused !== st.paused) { st.paused = paused; if (!paused) endLook(); H('onPause', paused); }
+      if (paused !== st.paused) { st.paused = paused; if (!paused) endLook(); else takeSnap(); H('onPause', paused); }
       const gdt = paused ? 0 : dt * st.slow;
       if ((st.tensT = (st.tensT || 0) - dt) < 0) { st.tensT = 0.5; sfx.tension(st.phase === 'play' ? clamp(1.15 - ball.pos.z / 35, 0, 1) : 0); }
       if (st.phase === 'play' && !paused) {
@@ -697,7 +761,7 @@ export function createGame(canvas, trail, hooks) {
     play(sit, opt) { st.mode = 'play'; load(sit, opt); sfx.whistle(); sfx.atmos(true); },
     pause(on) { renderer.setAnimationLoop(on ? null : frame); last = performance.now(); },
     setMode(m) { st.mode = m; },
-    canAim,
+    canAim, rewind, canRewind: () => !!st.snap,
     // für Tests und die Anleitung
     hintTarget() {
       const own = ball.owner, m = mates().filter((x) => x !== own).sort((a, b) => a.pos.z - b.pos.z)[0];
