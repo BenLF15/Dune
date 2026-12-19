@@ -30,7 +30,7 @@ function hairMesh(style, m) {
 function numberTex(num, name, fg) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 256; const g = c.getContext('2d');
   g.fillStyle = fg; g.textAlign = 'center'; g.font = '800 38px system-ui,sans-serif'; if (name) g.fillText(name.toUpperCase().slice(0, 12), 128, 50);
-  g.font = '900 150px system-ui,sans-serif'; g.fillText(String(num), 128, 205);
+  g.font = '900 150px system-ui,sans-serif'; g.fillText(String(num).padStart(2, '0'), 128, 205);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
@@ -123,7 +123,7 @@ export function makePlayer(o = {}) {
       T.eL = 0.25 + w * (0.9 + 0.4 * s) + idle * 0.1; T.eR = T.eL;
       T.by = -0.02 * w + 0.045 * w * Math.abs(Math.sin(p)) - idle * 0.01 + idle * Math.sin(br) * 0.006;
       T.tx = 0.06 * w + 0.16 * s + Math.max(-0.15, Math.min(0.2, this.accel * 0.03));
-      T.tw = 0.12 * A * sL; T.ty = -0.14 * A * sL; T.br = 0.025 * w * Math.sin(p);
+      T.tw = 0.12 * A * sL; T.ty = -0.14 * A * sL; T.br = 0.025 * w * Math.sin(p) + Math.max(-0.22, Math.min(0.22, -(this.turn || 0) * 0.06 * Math.min(1, v / 4)));
       T.tz = idle * Math.sin(this.t * 0.7) * 0.02;
       if (this.ready > 0 && w < 0.5) { // Abwehrhaltung
         const r = this.ready; T.kL += 0.35 * r; T.kR += 0.35 * r; T.hLx += 0.25 * r; T.hRx += 0.25 * r; T.hLz += 0.12 * r; T.hRz += 0.12 * r; T.by -= 0.07 * r; T.tx += 0.22 * r; T.sLz += 0.35 * r; T.sRz += 0.35 * r; T.eL += 0.4 * r; T.eR += 0.4 * r;

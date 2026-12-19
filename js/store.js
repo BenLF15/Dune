@@ -34,7 +34,11 @@ const def = () => ({
   owned: Object.fromEntries(Object.entries(ITEMS).map(([k, v]) => [k, v.filter((i) => i.p === 0).map((i) => i.id)])),
   cups: {},
 });
-export const newPro = (country, academy, club, number, name) => ({ country, academy, club, number, name, clubSeasons: 0, seasons: 0, captain: false, caps: 0, goals: 0, assists: 0, sGoals: 0, trophies: [], history: [], pending: null });
+// Spielerwerte: steigen mit Erfahrungspunkten aus Spielen
+export const ATTR = [['pre', 'Präzision', 'Genauere Schüsse'], ['pow', 'Schusskraft', 'Härtere Schüsse'], ['spd', 'Schnelligkeit', 'Höheres Lauftempo'], ['sta', 'Ausdauer', 'Spät in der Szene noch schnell'], ['head', 'Kopfball', 'Höher springen, genauer köpfen'], ['pas', 'Passspiel', 'Schärfere, sicherere Pässe']];
+export const ATTR_MIN = 40, ATTR_MAX = 99, ATTR_STEP = 2, xpNeed = (lv) => 100 + lv * 30;
+export const baseAttr = () => Object.fromEntries(ATTR.map(([k]) => [k, ATTR_MIN]));
+export const newPro = (country, academy, club, number, name) => ({ xp: 0, xlv: 1, pts: 0, attr: baseAttr(), country, academy, club, number, name, clubSeasons: 0, seasons: 0, captain: false, caps: 0, goals: 0, assists: 0, sGoals: 0, trophies: [], history: [], pending: null });
 export let S;
 try { S = Object.assign(def(), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { S = def(); }
 export const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
