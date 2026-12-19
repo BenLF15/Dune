@@ -118,7 +118,7 @@ export function createGame(canvas, trail, hooks) {
   const setBall = (id) => { if (id === ballId) return; ballId = id; const b = find('ball', id); ballMat.map && ballMat.map.dispose(); ballMat.map = ballTex(b.c[0], b.c[1]); ballMat.needsUpdate = true; };
   const ballShadow = new THREE.Mesh(new THREE.CircleGeometry(0.13, 16), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.35, depthWrite: false })); ballShadow.rotation.x = -Math.PI / 2; scene.add(ballShadow);
   const ring = (c, r0, r1) => { const m = new THREE.Mesh(new THREE.RingGeometry(r0, r1, 40), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.9, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.visible = false; scene.add(m); return m; };
-  const aimRing = ring('#c9f24a', 0.42, 0.55), ownRing = ring('#ffffff', 0.5, 0.58), spotRing = ring('#ffd23f', 0.5, 0.62);
+  const ZONE = 2.1, zoneRing = ring('#ffffff', ZONE - 0.06, ZONE), aimRing = ring('#c9f24a', 0.42, 0.55), ownRing = ring('#ffffff', 0.5, 0.58), spotRing = ring('#ffd23f', 0.5, 0.62);
 
   /* ---------- Konfetti ---------- */
   const CN = 260, conf = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.12, 0.07), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), CN);
@@ -248,27 +248,31 @@ export function createGame(canvas, trail, hooks) {
   const screenOf = (v) => { const p = v.clone().project(cam); return { x: (p.x + 1) / 2 * innerWidth, y: (1 - p.y) / 2 * innerHeight }; };
   const myBall = () => ball.owner && ball.owner.team === 0 && !ball.owner.gk;
   const canAim = () => st.mode === 'play' && st.phase === 'play' && ((myBall() && !st.pend) || (st.head && !st.head.aim));
-  // Kurz halten (ohne zu wischen) = Umschauen: Ziehen dreht die Kamera um den Ballführer
-  let holdT = 0, downT = 0, moved = false;
+  // Ziehen im Bereich um den Ballführer = Pass/Schuss; überall sonst = Umschauen (Kamera drehen)
+  let downT = 0, moved = false;
   const endLook = () => { if (st.look) { st.look = null; H('onLook', false); } };
+  function inZone(x, y) {
+    const o = ball.owner; if (!o) return false;
+    const a = screenOf(o.pos.clone().setY(0.1)), b = screenOf(o.pos.clone().setY(1.6)), r = Math.max(62, innerWidth * 0.16);
+    const abx = b.x - a.x, aby = b.y - a.y, t = clamp(((x - a.x) * abx + (y - a.y) * aby) / Math.max(1, abx * abx + aby * aby), 0, 1);
+    if (Math.hypot(x - a.x - abx * t, y - a.y - aby * t) < r) return true;
+    const g = onGround(x, y); return !!g && Math.hypot(g.x - o.pos.x, g.z - o.pos.z) < ZONE + 0.3;
+  }
   canvas.addEventListener('pointerdown', (e) => {
-    if (!canAim()) return; path = [{ x: e.clientX, y: e.clientY, t: performance.now() }]; canvas.setPointerCapture(e.pointerId); H('onTouch');
-    downT = e.timeStamp; moved = false; clearTimeout(holdT);
-    if (st.paused) holdT = setTimeout(() => { if (path && !moved && st.paused) { H('onLook', true); vib(12); } }, 300);
+    if (st.mode !== 'play' || st.phase !== 'play') return;
+    canvas.setPointerCapture(e.pointerId); H('onTouch'); downT = e.timeStamp; moved = false;
+    const header = st.head && !st.head.aim, mine = myBall() && !st.pend && inZone(e.clientX, e.clientY);
+    if (header || mine) { path = [{ x: e.clientX, y: e.clientY, t: performance.now() }]; return; }
+    path = null; st.look = { x: e.clientX, y: e.clientY, yaw: st.yaw, up: st.camUp }; H('onLook', true);
   });
   canvas.addEventListener('pointermove', (e) => {
     if (st.look) { const L = st.look; st.yaw = L.yaw - (e.clientX - L.x) / innerWidth * 4.2; st.camUp = clamp(L.up - (e.clientY - L.y) / innerHeight * 7, -2.4, 7); return; }
     if (!path) return;
-    // erst die erste deutliche Bewegung entscheidet: nach langem Halten Umschauen, sonst Wischen (Zeitstempel der Eingabe, nicht der Verarbeitung)
-    if (!moved && Math.hypot(e.clientX - path[0].x, e.clientY - path[0].y) > 12) {
-      moved = true;
-      if (st.paused && e.timeStamp - downT > 300) { st.look = { x: e.clientX, y: e.clientY, yaw: st.yaw, up: st.camUp }; path = null; ctx.clearRect(0, 0, trail.width, trail.height); aimRing.visible = false; H('onLook', true); return; }
-      H('onLook', false);
-    }
+    if (!moved && Math.hypot(e.clientX - path[0].x, e.clientY - path[0].y) > 12) moved = true;
     const l = path[path.length - 1]; if (Math.hypot(e.clientX - l.x, e.clientY - l.y) > 4) path.push({ x: e.clientX, y: e.clientY, t: performance.now() }); drawTrail(); });
   let lastTap = 0;
-  canvas.addEventListener('pointerup', (ev) => { clearTimeout(holdT); if (st.look) return endLook(); if (!moved) { H('onLook', false); if (path && st.paused && ev.timeStamp - downT < 250) {  } } if (!path) return; const p = path; path = null; trailA = 1; aimRing.visible = false; if (p.length >= 3 && canAim()) release(p); });
-  canvas.addEventListener('pointercancel', () => { clearTimeout(holdT); endLook(); path = null; trailA = 1; aimRing.visible = false; });
+  canvas.addEventListener('pointerup', () => { if (st.look) return endLook(); if (!path) return; const p = path; path = null; trailA = 1; aimRing.visible = false; if (p.length >= 3 && canAim()) release(p); });
+  canvas.addEventListener('pointercancel', () => { endLook(); path = null; trailA = 1; aimRing.visible = false; });
   function drawTrail() {
     ctx.clearRect(0, 0, trail.width, trail.height); trail.style.opacity = 1; if (!path || path.length < 2) return; const k = trail.width / innerWidth;
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -730,6 +734,7 @@ export function createGame(canvas, trail, hooks) {
       else if (ball.rotW) { qR.setFromAxisAngle(ball.rotAx, ball.rotW * gdtR); ballM.quaternion.premultiply(qR); ball.rotW *= Math.pow(0.85, gdtR); }
     }
     ownRing.visible = st.mode === 'play' && st.phase === 'play' && myBall(); if (ownRing.visible) ownRing.position.set(ball.owner.pos.x, 0.02, ball.owner.pos.z);
+    zoneRing.visible = ownRing.visible && !st.pend && !path; if (zoneRing.visible) { zoneRing.position.set(ball.owner.pos.x, 0.021, ball.owner.pos.z); zoneRing.material.opacity = 0.28 + 0.1 * Math.sin(st.t * 3); }
     spotRing.visible = !!(st.head && st.mode === 'play'); if (spotRing.visible) { spotRing.position.set(st.head.spot.x, 0.03, st.head.spot.z); spotRing.scale.setScalar(1 + Math.sin(st.t * 10) * 0.12); }
     if (netHit) { netHit.t += dt; const a = netBack.geometry.attributes.position, amp = Math.exp(-netHit.t * 3) * 0.45; for (let i = 0; i < a.count; i++) { const x = netBase[i * 3], y = netBase[i * 3 + 1] + 1.12, d = Math.hypot(x - netHit.x, y - netHit.y); a.setZ(i, netBase[i * 3 + 2] - amp * Math.exp(-d * d * 0.6) * Math.cos(netHit.t * 14)); } a.needsUpdate = true; if (netHit.t > 2) netHit = null; }
     if (conf.visible) { confT -= dt; cp.forEach((c, i) => { c.v.y -= 9 * dt; c.v.multiplyScalar(0.985); c.p.addScaledVector(c.v, dt); c.r.set(st.t * 5 + c.s, st.t * 3 + c.s, 0); m4.makeRotationFromEuler(c.r); m4.setPosition(c.p); conf.setMatrixAt(i, m4); }); conf.instanceMatrix.needsUpdate = true; if (confT <= 0) conf.visible = false; }

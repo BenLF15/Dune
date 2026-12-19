@@ -24,7 +24,7 @@ if (S.pro && !hasClub(S.pro.club)) {
 }
 for (const c of CATS) if (!S.owned[c[0]]) S.owned[c[0]] = ITEMS[c[0]].filter((i) => i.p === 0).map((i) => i.id);
 // alte App-Caches (frühere Versionen und Projekte) entfernen
-if ('caches' in self) caches.keys().then((ks) => ks.filter((k) => k !== 'flutlicht-v17').forEach((k) => caches.delete(k))).catch(() => {});
+if ('caches' in self) caches.keys().then((ks) => ks.filter((k) => k !== 'flutlicht-v18').forEach((k) => caches.delete(k))).catch(() => {});
 
 const game = createGame($('#gl'), $('#trail'), {
   onResult, onTouch: () => hideHint(), locker: renderLocker,
@@ -296,7 +296,7 @@ function tutorial() {
   const toMate = (k === 'pass' && ownIsMe && game.st.clock < 8 && R.tries < 2) || (k === 'flanke' && !ownIsMe) || (k === 'konter' && ownIsMe && game.ball.owner.pos.z > 28);
   const to = toMate && h.mate ? h.mate : h.goal, el = $('#hint');
   el.style.setProperty('--x0', h.ball.x + 'px'); el.style.setProperty('--y0', h.ball.y + 'px'); el.style.setProperty('--x1', to.x + 'px'); el.style.setProperty('--y1', to.y + 'px');
-  $('#hintT').textContent = k === 'flanke' && !ownIsMe ? 'Flanke: schnell zu dir in den Strafraum wischen' : toMate ? 'Zieh eine Linie: der Ball folgt ihr' : k === 'freistoss' ? 'Wische im Bogen für Effet' : 'Wische Richtung Tor';
+  $('#hintT').textContent = k === 'flanke' && !ownIsMe ? 'Flanke: schnell zu dir in den Strafraum wischen' : toMate ? 'Zieh vom Spieler aus eine Linie' : k === 'freistoss' ? 'Wische im Bogen für Effet' : 'Wische Richtung Tor';
   el.classList.add('on');
 }
 function hideHint() { $('#hint').classList.remove('on'); }
