@@ -25,7 +25,7 @@ function stepBall(p, v, h) {
 const segDist = (p, a, b) => { const ab = b.clone().sub(a), t = clamp(p.clone().sub(a).dot(ab) / Math.max(1e-6, ab.lengthSq()), 0, 1); return a.clone().addScaledVector(ab, t).distanceTo(p); };
 
 export function createGame(canvas, trail, hooks) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
@@ -357,7 +357,7 @@ export function createGame(canvas, trail, hooks) {
     take(holder);
     placeBall(holder); ball.recv = 0; // Ball liegt von Anfang an am Fuß des Spielers am Ball
     if (sit.wall) { const f = V(Math.sin(holder.face), 0, Math.cos(holder.face)); holder.pos.addScaledVector(f, -1.6); holder.home.copy(holder.pos); }
-    snapCam();
+    snapCam(); st.intro = opt.intro ? { t: 0, d: 2.3 } : null;
   }
   /* ---------- Sterne: Sternspieler, Stern im Tor, Stern auf dem Feld ---------- */
   // 3D-Sterne: goldener, abgeschrägter Körper mit weichem Leuchten dahinter
@@ -454,6 +454,7 @@ export function createGame(canvas, trail, hooks) {
   }
   canvas.addEventListener('pointerdown', (e) => {
     if (st.mode === 'play' && st.phase === 'end' && st.endKind === 'goal' && !st.replayFin) { if (st.replay) finishReplay(); else if (st.endT > 0.8) startReplay(); return; }
+    if (st.intro) st.intro = null; // Berührung beendet den Kameraflug, die Kamera gleitet weich zurück
     if (st.mode !== 'play' || st.phase !== 'play') return;
     canvas.setPointerCapture(e.pointerId); H('onTouch'); downT = e.timeStamp; moved = false; rearm = false; holdT = performance.now(); holdX = e.clientX; holdY = e.clientY;
     const header = st.head && !st.head.aim, mine = myBall() && !st.pend && inZone(e.clientX, e.clientY);
@@ -988,7 +989,7 @@ export function createGame(canvas, trail, hooks) {
   /* ---------- Schleife ---------- */
   let last = performance.now(), menuA = 0; const frus = new THREE.Frustum(), pm = new THREE.Matrix4(), sph = new THREE.Sphere(V(), 2.2);
   function frame(now) {
-    const dt = Math.min(0.05, (now - last) / 1000); last = now; st.t += dt; cu.uTime.value = st.t; cu.uCheer.value *= Math.pow(0.6, dt);
+    const raw = (now - last) / 1000, dt = Math.min(0.05, raw); last = now; if (st.idle) return; perfFrame(raw); st.t += dt; cu.uTime.value = st.t; cu.uCheer.value *= Math.pow(0.6, dt);
     ads.forEach((t) => (t.offset.x = (t.offset.x + dt * 0.03) % 1));
     if (path && st.mode === 'play') { const h = (performance.now() - holdT) / 1000; // gezogene Linie verblasst beim Festhalten und gilt nach 3 s nicht mehr
       if (h > 1) trail.style.opacity = Math.max(0, 1 - (h - 1) / 2);
@@ -1076,9 +1077,13 @@ export function createGame(canvas, trail, hooks) {
     else {
       focusTarget(focT); foc.lerp(focT, 1 - Math.exp(-dt * (st.head ? 5 : ball.owner ? 4.5 : 3.2))); camFor(tmp);
       if (st.phase === 'end' && st.goalBy && st.endT > 0.6) { const s = st.goalBy; tmp.p.set(s.pos.x + 2.6, 1.9, s.pos.z + 4.2); tmp.t.set(s.pos.x, 1.1, s.pos.z); }
+      if (st.intro && st.mode === 'play') { // Kameraflug über das Stadion zum Anstoß
+        const I = st.intro; I.t += dt; const k = Math.min(1, I.t / I.d), e = 1 - Math.pow(1 - k, 3), a = (1 - e) * 1.5, dx = tmp.p.x - tmp.t.x, dz = tmp.p.z - tmp.t.z, c = Math.cos(a), s = Math.sin(a), sc = 1 + (1 - e) * 1.4;
+        tmp.p.set(tmp.t.x + (dx * c - dz * s) * sc, tmp.p.y + (1 - e) * 20, tmp.t.z + (dx * s + dz * c) * sc); tmp.t.y += (1 - e) * 2;
+        if (k >= 1) st.intro = null; }
       if (st.cine && !st.replay) { const b = ball.pos, c = st.cine; tmp.p.set(c.side * clamp(7.5 + b.z * 0.25, 7.5, 10), clamp(b.y * 0.5 + 0.7, 0.8, 1.9), Math.max(2.6, b.z * 0.55 + 2.2)); tmp.t.set(b.x * 0.6, clamp(b.y, 0.6, 2.1), Math.max(-0.5, b.z - 2)); }
       if (st.replay) { const b = ball.pos, R = st.replay; tmp.p.set(clamp(b.x * 0.45, -5, 5) + R.side * 4.8, 1.75, -5.6); tmp.t.set(b.x * 0.8, clamp(b.y, 0.6, 2.2), Math.max(0.5, b.z * 0.85)); }
-      const k = (st.replay && st.replay.snap) || (st.cine && st.cine.snap && !st.replay) ? 1 : st.cine && !st.replay ? 1 - Math.exp(-dt * 9) : st.replay ? 1 - Math.exp(-dt * 7) : st.look ? 1 - Math.exp(-dt * 18) : 1 - Math.exp(-dt * 5); if (st.replay) st.replay.snap = false; if (st.cine) st.cine.snap = false; st.camP.lerp(tmp.p, k); st.camT.lerp(tmp.t, k);
+      const k = (st.replay && st.replay.snap) || (st.cine && st.cine.snap && !st.replay) || st.intro ? 1 : st.cine && !st.replay ? 1 - Math.exp(-dt * 9) : st.replay ? 1 - Math.exp(-dt * 7) : st.look ? 1 - Math.exp(-dt * 18) : 1 - Math.exp(-dt * 5); if (st.replay) st.replay.snap = false; if (st.cine) st.cine.snap = false; st.camP.lerp(tmp.p, k); st.camT.lerp(tmp.t, k);
     }
     st.camP.x = clamp(st.camP.x, -38, 38); st.camP.z = clamp(st.camP.z, -6.5, FL + 6.5); st.camP.y = Math.max(0.9, st.camP.y);
     cam.position.copy(st.camP); cam.lookAt(st.camT);
@@ -1092,8 +1097,25 @@ export function createGame(canvas, trail, hooks) {
     ball.pos.set(0.38, BR, 12.35); ball.vel.set(0, 0, 0);
     const k = ent(makePlayer({ keeper: true, look: randomLook(), kit: GK_KIT }), 0, 0.6, 1, { gk: true }); k.face = 0; k.P.root.rotation.y = 0;
   }
+  // Automatische Qualität: misst die Bildrate und passt Auflösung, Bloom, Kantenglättung und Schatten an
+  const QL = [{ pr: 1, bloom: false, ms: 2, sh: 1024 }, { pr: 1.25, bloom: true, ms: 2, sh: 1024 }, { pr: 1.5, bloom: true, ms: 4, sh: 2048 }, { pr: 2, bloom: true, ms: 4, sh: 2048 }];
+  const QMAX = devicePixelRatio >= 1.9 ? 3 : devicePixelRatio >= 1.4 ? 2 : 1;
+  const perf = { acc: 0, n: 0, good: 0, ups: 0, downs: 0, lock: false, pin: false };
+  let qi = QMAX;
+  function setQuality(i) {
+    qi = clamp(i, 0, QMAX); const q = QL[qi]; renderer.setPixelRatio(Math.min(devicePixelRatio, q.pr)); fxPost.bloom = q.bloom; fxPost.setSamples(q.ms);
+    if (sun.shadow.mapSize.x !== q.sh) { sun.shadow.mapSize.set(q.sh, q.sh); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
+    resize();
+  }
+  function perfFrame(raw) {
+    if (perf.pin || raw > 0.25 || document.hidden) return; perf.acc += raw; perf.n++;
+    if (perf.acc < 1.5) return; const avg = perf.acc / perf.n; perf.acc = 0; perf.n = 0;
+    if (avg > 0.026 && qi > 0) { setQuality(qi - 1); perf.downs++; perf.good = 0; if (perf.ups) perf.lock = true; }
+    else if (avg < 0.0185 && qi < QMAX && !perf.lock) { if (++perf.good >= 4) { setQuality(qi + 1); perf.ups++; perf.good = 0; } }
+    else perf.good = 0;
+  }
   function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); { const v = renderer.getDrawingBufferSize(new THREE.Vector2()); fxPost.setSize(v.x, v.y); } cam.aspect = w / h; cam.fov = w / h < 0.7 ? 60 : 46; cam.updateProjectionMatrix(); const pr = Math.min(devicePixelRatio, 2); trail.width = w * pr; trail.height = h * pr; }
-  addEventListener('resize', resize); resize(); renderer.setAnimationLoop(frame);
+  addEventListener('resize', resize); setQuality(qi); renderer.setAnimationLoop(frame);
 
   return {
     renderer, scene, cam, st, ball, post: fxPost,
@@ -1101,6 +1123,9 @@ export function createGame(canvas, trail, hooks) {
     play(sit, opt) { st.mode = 'play'; load(sit, opt); sfx.whistle(); sfx.atmos(true); },
     pause(on) { renderer.setAnimationLoop(on ? null : frame); last = performance.now(); },
     setMode(m) { st.mode = m; },
+    setIdle(on) { st.idle = !!on; },
+    quality(i, pin = true) { perf.pin = pin; if (i != null) setQuality(i); return { qi, QMAX, pr: renderer.getPixelRatio(), bloom: fxPost.bloom, perf }; },
+    get intro() { return !!st.intro; },
     canAim, rewind, canRewind: () => !!st.snap, prefs,
     afterGoal(fn) { if (st.replayFin || st.endKind !== 'goal') fn(); else st.afterGoal = fn; }, // nach Jubel und Wiederholung
     skipReplay() { if (st.replay) finishReplay(); },

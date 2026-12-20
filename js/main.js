@@ -28,7 +28,7 @@ if (S.pro && !hasClub(S.pro.club)) {
 }
 for (const c of CATS) if (!S.owned[c[0]]) S.owned[c[0]] = ITEMS[c[0]].filter((i) => i.p === 0).map((i) => i.id);
 // alte App-Caches (frühere Versionen und Projekte) entfernen
-if ('caches' in self) caches.keys().then((ks) => ks.filter((k) => k !== 'flutlicht-v23').forEach((k) => caches.delete(k))).catch(() => {});
+if ('caches' in self) caches.keys().then((ks) => ks.filter((k) => k !== 'flutlicht-v24').forEach((k) => caches.delete(k))).catch(() => {});
 
 const game = createGame($('#gl'), $('#trail'), {
   onResult, onTouch: () => hideHint(), locker: renderLocker,
@@ -67,15 +67,24 @@ function show(id) {
   screen = id; $$('.scr').forEach((s) => s.classList.toggle('on', s.id === id));
   $('#nav').classList.toggle('on', ['home', 'map', 'locker', 'bags', 'profile'].includes(id));
   $$('#nav button').forEach((b) => b.classList.toggle('on', b.dataset.go === id));
-  game.setMode(id === 'locker' ? 'locker' : id === 'play' ? 'play' : 'menu');
+  game.setMode(id === 'locker' ? 'locker' : id === 'play' ? 'play' : 'menu'); game.setIdle(id === 'map'); // Karriere-Weg deckt das Bild ganz ab: nicht rendern
   if (id !== 'play' && id !== 'locker') game.menu(S.look, clubKit(), S.pro?.number, S.pro?.captain, S.pro?.name);
   if (id === 'locker') openLocker();
   ({ home: renderHome, map: renderMap, bags: renderBags, profile: renderProfile })[id]?.();
+  stagger({ home: '.homeb', locker: '#lkGrid', profile: '#proBody', bags: '#bags .bagbox' }[id]);
   renderTop();
   if (id === 'home' && S.pro && S.pro.pending) setTimeout(openSeason, 200);
 }
 $('#nav').addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) { initAudio(); sfx.click(); show(b.dataset.go); } });
-function renderTop() { $$('.coins b').forEach((e) => (e.textContent = fmt(S.coins))); $$('.stars b').forEach((e) => (e.textContent = fmt(totalStars()))); $('#nav [data-go=bags] i').textContent = S.bags || ''; $('#nav [data-go=bags] i').style.display = S.bags ? '' : 'none'; }
+function countTo(el, v) { // Zahlen zählen hoch statt zu springen
+  const from = +(el.dataset.v ?? v); el.dataset.v = v; if (from === v || !el.offsetParent) { el.textContent = fmt(v); return; }
+  const t0 = performance.now(), d = Math.min(900, 300 + Math.abs(v - from) * 4); el.closest('.pill')?.classList.remove('bump'); void el.offsetWidth; el.closest('.pill')?.classList.add('bump');
+  const step = (t) => { const k = Math.min(1, (t - t0) / d), e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(Math.round(from + (v - from) * e)); if (k < 1 && el.dataset.v == v) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+const stT = {};
+function stagger(sel) { const el = sel && $(sel); if (!el) return; el.classList.remove('stg'); void el.offsetWidth; el.classList.add('stg'); clearTimeout(stT[sel]); stT[sel] = setTimeout(() => el.classList.remove('stg'), 1100); }
+function renderTop() { $$('.coins b').forEach((e) => countTo(e, S.coins)); $$('.stars b').forEach((e) => countTo(e, totalStars())); $('#nav [data-go=bags] i').textContent = S.bags || ''; $('#nav [data-go=bags] i').style.display = S.bags ? '' : 'none'; }
 const crestEl = (c, cls = 'crest') => `<i class="${cls}" style="background:${crestCSS(c)}"></i>`;
 const flagEl = (id, cls = 'flag') => `<i class="${cls}" style="background:${flagCSS(country(id))}"></i>`;
 function label(L) {
@@ -97,23 +106,68 @@ function renderHome() {
 $('#bPlay').onclick = () => { initAudio(); sfx.click(); if (!S.pro) return openOnb(); if (S.pro.pending) return openSeason(); start(S.level); };
 $('#hBag').onclick = () => { sfx.click(); show('bags'); };
 
-/* ---------- Karriere-Weg ---------- */
+/* ---------- Karriere-Weg: jede Saison ein Spielfeld, Laufweg wie auf der Taktiktafel ---------- */
+const WICON = { tag: '☀️', abend: '🌅', regen: '🌧️', schnee: '❄️' };
 function renderMap() {
   const cur = S.level, s = seasonOf(cur), from = Math.max(1, (s - 2) * SEASON_LEN + 1), to = (s + 1) * SEASON_LEN, wrap = $('#path');
-  let h = '';
+  const W = wrap.clientWidth || innerWidth, GAP = 114, BAND = 200, TOP = 90, seen = S.mapSeen || 0, fresh = seen > 0 && seen < cur && cur <= to;
+  const pts = {}, pitch = {}, kc = clubKit()[0]; let y = TOP, h = '', bands = '';
   for (let n = to; n >= from; n--) {
-    const L = level(n, S.pro || {}), x = Math.sin(n * 0.9) * 28, st = S.stars[n] || 0, done = n < cur, now = n === cur;
+    const L = level(n, S.pro || {}), x = W / 2 + Math.sin(n * 0.9) * W * 0.27; pts[n] = [x, y];
+    if (L.idx === SEASON_LEN) pitch[L.season] = { top: y - 78 };
+    const st = S.stars[n] || 0, done = n < cur, now = n === cur, side = x > W / 2 ? 'l' : 'r', room = Math.max(x, W - x) - 58;
     const icon = L.type === 'land' ? flagEl(L.opp.flag, 'flag big') : L.type === 'finale' ? ico('cup') : L.type === 'liga' ? crestEl(club(L.opp.name), 'crest nd') : `<b>${L.idx}</b>`;
-    h += `<div class="node ${done ? 'done' : now ? 'now' : 'lock'} ${L.match ? 'match' : ''} t-${L.type}" style="--x:${x}%" data-n="${n}">
-      <button ${n > cur ? 'disabled' : ''}>${icon}</button>
-      ${done ? `<span class="st">${[1, 2, 3].map((i) => `<i class="${i <= st ? 'on' : ''}">★</i>`).join('')}</span>` : ''}
-      ${L.match ? `<span class="lab">${esc(label(L)[0])}<small>${esc(L.opp.name)}</small></span>` : ''}${now ? `<span class="me">${ico('play')}</span>` : ''}</div>`;
-    if (L.idx === 1) { const hist = S.pro && S.pro.history.find((x) => x.s === L.season); h += `<div class="cupband"><span>Saison ${L.season}${hist ? ' · ' + esc(hist.club) : L.season === s && S.pro ? ' · ' + esc(S.pro.club) : ''}</span></div>`; }
+    const near = Math.abs(n - cur) < 7;
+    h += `<div class="node ${done ? 'done' : now ? 'now' : 'lock'} ${L.match ? 'match' : ''} t-${L.type} ${near ? 'near' : ''} ${fresh && now ? 'fresh' : ''}" style="left:${x.toFixed(1)}px;top:${y}px;--tc:${kc};--d:${near ? (Math.abs(n - cur) * 0.05).toFixed(2) : 0}s" data-n="${n}">
+      <button ${n > cur ? 'disabled' : ''} aria-label="Level ${n}">${icon}</button>
+      ${done ? `<span class="st">${[1, 2, 3].map((i) => `<i class="${i <= st ? 'on' : ''}" style="--i:${i}">★</i>`).join('')}</span>` : ''}
+      ${!done && WICON[L.weather] ? `<span class="wx">${WICON[L.weather]}</span>` : ''}
+      ${L.match && !now ? `<span class="lab ${side}" style="max-width:${room.toFixed(0)}px">${esc(label(L)[0])}<small>${esc(L.opp.name)}</small></span>` : ''}
+      ${now ? `<span class="me">${ico('shirt')}<b>${S.pro ? S.pro.number : 10}</b></span><span class="tagnow ${x > W / 2 ? 'l' : 'r'}" style="max-width:${room.toFixed(0)}px"><b>${L.match ? esc(label(L)[0]) : 'Level ' + n}</b><small>${esc(STADIUMS[L.stadium] || '')}${L.weather && L.weather !== 'nacht' ? ' · ' + WEATHER[L.weather] : ''}</small></span>` : ''}</div>`;
+    y += GAP;
+    if (L.idx === 1) {
+      const hist = S.pro && S.pro.history.find((q) => q.s === L.season), cl = hist ? hist.club : L.season === s && S.pro ? S.pro.club : '';
+      let got = 0; for (let k = n; k < n + SEASON_LEN; k++) got += S.stars[k] || 0;
+      const past = L.season < s, curS = L.season === s;
+      pitch[L.season].bot = y - 10;
+      bands += `<div class="sgap" style="top:${y - 10}px;height:${BAND - 70}px"></div><div class="sband ${past ? 'past' : curS ? 'cur' : 'next'}" style="top:${y - 10 + (BAND - 70) / 2 - 36}px">${cl && S.pro ? crestEl(club(cl), 'crest sbc') : `<span class="sbi">${ico('cup')}</span>`}
+        <div><small>Saison ${L.season}</small><b>${cl ? esc(cl) : 'Neue Saison'}</b></div><span class="sbs"><em>★</em>${got}<small>/${SEASON_LEN * 3}</small></span></div>`;
+      y += BAND;
+    }
   }
-  wrap.innerHTML = h;
-  requestAnimationFrame(() => { const n = $('.node.now', wrap); n && n.scrollIntoView({ block: 'center' }); });
+  const H = y + 150;
+  // Straße als weiche Kurve durch alle Punkte (Catmull-Rom → Bézier)
+  const curve = (ns) => { const P = ns.map((n) => pts[n]); if (P.length < 2) return ''; let d = `M${P[0][0].toFixed(1)} ${P[0][1]}`;
+    for (let i = 0; i < P.length - 1; i++) { const p0 = P[i - 1] || P[i], p1 = P[i], p2 = P[i + 1], p3 = P[i + 2] || p2;
+      d += ` C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)} ${(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)} ${(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)} ${p2[0].toFixed(1)} ${p2[1]}`; }
+    return d; };
+  const all = [], done = []; for (let n = from; n <= to; n++) { all.push(n); if (n <= cur) done.push(n); }
+  const doneOld = fresh ? done.filter((n) => n <= seen) : done, doneNew = fresh ? done.filter((n) => n >= seen) : [];
+  wrap.innerHTML = `<div class="mapin" style="height:${H}px"><div class="mapbg"></div>
+    <svg class="road" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><g class="chalk">${Object.values(pitch).map((q) => pitchSvg(W, q.top, q.bot)).join('')}</g>
+      <path class="r1" d="${curve(all)}"/><path class="rd" d="${curve(doneOld)}"/>${doneNew.length > 1 ? `<path class="rd rn" d="${curve(doneNew)}"/>` : ''}</svg>${bands}${h}${fresh ? '<i class="rollball"></i>' : ''}</div>`;
+  const nw = $('.rn', wrap); if (nw) { const L = nw.getTotalLength(); nw.style.strokeDasharray = L; nw.style.strokeDashoffset = L; }
+  const nowEl = $('.node.now', wrap);
+  requestAnimationFrame(() => {
+    if (nowEl) wrap.scrollTop = Math.max(0, nowEl.offsetTop - wrap.clientHeight * 0.55);
+    if (nw) setTimeout(() => { // Ball rollt den Laufweg entlang zum neuen Level
+      nw.style.strokeDashoffset = 0; const ball = $('.rollball', wrap), L = nw.getTotalLength(), t0 = performance.now();
+      const roll = (t) => { const k = Math.min(1, (t - t0) / 1000), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2, p = nw.getPointAtLength(e * L);
+        if (ball) ball.style.transform = `translate(${p.x - 11}px,${p.y - 11}px) rotate(${e * 720}deg)`; if (k < 1) requestAnimationFrame(roll); else { ball && ball.remove(); nowEl && nowEl.classList.add('pop'); sfx.pop(); vib(20); } };
+      requestAnimationFrame(roll); }, 450);
+  });
+  if (cur > seen) { S.mapSeen = cur; save(); }
+  mapPar();
 }
-$('#path').addEventListener('click', (e) => { const n = e.target.closest('.node:not(.lock)'); if (n) { initAudio(); sfx.click(); start(+n.dataset.n); } });
+function pitchSvg(W, top, bot) { // Kreidelinien: Seitenlinien, Mittellinie, Mittelkreis, Strafräume, Tore
+  const l = 14, r = W - 14, w = r - l, mid = (top + bot) / 2, cx = W / 2, pb = w * 0.6, ga = w * 0.3, gw = w * 0.2, ph = Math.min(120, (bot - top) * 0.14), gh = ph * 0.4, cr = Math.min(64, w * 0.18);
+  const box = (y, d) => `<rect x="${cx - pb / 2}" y="${d > 0 ? y : y - ph}" width="${pb}" height="${ph}"/><rect x="${cx - ga / 2}" y="${d > 0 ? y : y - gh}" width="${ga}" height="${gh}"/><circle cx="${cx}" cy="${y + d * ph * 0.72}" r="3" class="f"/><path d="M${cx - cr * 0.62} ${y + d * ph} A${cr} ${cr} 0 0 ${d > 0 ? 0 : 1} ${cx + cr * 0.62} ${y + d * ph}"/><rect class="goal" x="${cx - gw / 2}" y="${d > 0 ? y - 16 : y}" width="${gw}" height="16"/>`;
+  return `<rect x="${l}" y="${top}" width="${w}" height="${bot - top}"/><line x1="${l}" y1="${mid}" x2="${r}" y2="${mid}"/><circle cx="${cx}" cy="${mid}" r="${cr}"/><circle cx="${cx}" cy="${mid}" r="3" class="f"/>${box(top, 1)}${box(bot, -1)}
+    <path d="M${l} ${top + 10} A10 10 0 0 0 ${l + 10} ${top}M${r - 10} ${top} A10 10 0 0 0 ${r} ${top + 10}M${l} ${bot - 10} A10 10 0 0 1 ${l + 10} ${bot}M${r - 10} ${bot} A10 10 0 0 1 ${r} ${bot - 10}"/>`;
+}
+function mapPar() { const w = $('#path'), bg = $('.mapbg', w); if (bg) bg.style.transform = `translateY(${(w.scrollTop * 0.6).toFixed(0)}px)`; }
+$('#path').addEventListener('scroll', () => requestAnimationFrame(mapPar), { passive: true });
+$('#path').addEventListener('click', (e) => { const n = e.target.closest('.node:not(.lock)'); if (n) { initAudio(); sfx.click(); n.classList.add('tap'); setTimeout(() => start(+n.dataset.n), 180); } });
 
 Object.assign(game.prefs, { invCam: !!S.invCam, lineW: S.lineW || 1 });
 
@@ -124,7 +178,7 @@ function start(n) {
   if (!S.pro) return openOnb();
   const L = level(n, S.pro), kit = L.type === 'land' ? nationKit() : clubKit();
   const oppKit = versus(kit, L.match ? L.opp.kit : BIBS);
-  R = { starMate: false, starBonus: false, n, L, kit, oppKit, sc: 0, goals: 0, tries: 0, bonus: [], busy: false, myGoals: 0, assists: 0 };
+  R = { intro: true, starMate: false, starBonus: false, n, L, kit, oppKit, sc: 0, goals: 0, tries: 0, bonus: [], busy: false, myGoals: 0, assists: 0 };
   show('play');
   const [a, b] = label(L);
   $('#hudLvl').textContent = L.match ? a : 'Level ' + n;
@@ -139,11 +193,18 @@ function start(n) {
   $('#meter').classList.remove('on'); $('#headCue').classList.remove('on');
   loadScene(); updScore();
 }
+let icT = 0;
+function introCard() {
+  const L = R.L, [a, b] = label(L), el = $('#intro');
+  el.innerHTML = `<div class="ib"><small>${esc(L.match ? b : KINDS[L.kind])}</small><b>${esc(L.match ? a : 'Level ' + R.n)}</b><span>${esc(STADIUMS[L.stadium] || '')}${L.weather && L.weather !== 'nacht' ? ' · ' + WEATHER[L.weather] : ' · Flutlicht'}</span></div>`;
+  el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); clearTimeout(icT); icT = setTimeout(() => el.classList.remove('on'), 2600); sfx.pop();
+}
 function loadScene() {
   closeRewind(); hideAnnounce();
   const sit = R.L.scenes[R.sc]; R.busy = false; R.rewound = false;
   const acad = academy(S.pro);
-  game.play(sit, { look: S.look, kit: R.kit, oppKit: R.oppKit, number: S.pro.number, name: S.pro.name, captain: S.pro.captain && R.L.type !== 'land', perk: acad && acad.perk, weather: R.L.weather, stadium: R.L.stadium, celeb: S.look.celeb, attr: Object.fromEntries(ATTR.map(([k]) => [k, (S.pro.attr[k] - ATTR_MIN) / (ATTR_MAX - ATTR_MIN)])) });
+  const intro = R.intro; R.intro = false; if (intro) introCard();
+  game.play(sit, { intro, look: S.look, kit: R.kit, oppKit: R.oppKit, number: S.pro.number, name: S.pro.name, captain: S.pro.captain && R.L.type !== 'land', perk: acad && acad.perk, weather: R.L.weather, stadium: R.L.stadium, celeb: S.look.celeb, attr: Object.fromEntries(ATTR.map(([k]) => [k, (S.pro.attr[k] - ATTR_MIN) / (ATTR_MAX - ATTR_MIN)])) });
   renderStarObj(); flashInfo(2600);
   if (R.L.match) banner(`Chance ${R.sc + 1} von ${R.L.scenes.length}`, 'sub');
   setTimeout(tutorial, 700);
@@ -364,7 +425,7 @@ function renderLocker(dt) {
   const D = 2.25 / (2 * Math.tan(THREE.MathUtils.degToRad(15)) * f);
   lk.cam.aspect = w / h; lk.cam.fov = 30; lk.cam.setViewOffset(w, h, 0, (panel - top) / 2, w, h); lk.cam.updateProjectionMatrix();
   lk.cam.position.set(0, 1.0, D); lk.cam.lookAt(0, 0.98, 0);
-  r.render(lk.scene, lk.cam);
+  game.post.render(lk.scene, lk.cam);
 }
 const swatch = (cat, it) => {
   if (cat === 'ball') return `<span class="bsw" style="--a:${it.c[0]};--b:${it.c[1]}"></span>`;

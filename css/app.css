@@ -373,3 +373,142 @@ body.ready #boot{opacity:0;pointer-events:none}
 .bd.on span{filter:none;opacity:1}
 .bd.on b{color:#fff}
 .bd.on small{color:#b9c2d6}
+
+/* ---------- Karriere-Weg (neu) ---------- */
+#path{display:block;padding:0;gap:0;background:none;position:relative;overflow-x:hidden}
+.mapin{position:relative;width:100%}
+.mapbg{position:absolute;inset:-400px 0 0;pointer-events:none;background:
+  radial-gradient(40% 18% at 20% 12%,rgba(47,107,255,.35),transparent 70%),radial-gradient(45% 16% at 85% 38%,rgba(201,242,74,.12),transparent 70%),
+  radial-gradient(40% 18% at 15% 66%,rgba(255,79,163,.14),transparent 70%),radial-gradient(50% 20% at 80% 88%,rgba(47,107,255,.3),transparent 70%),
+  repeating-linear-gradient(0deg,rgba(255,255,255,.028) 0 90px,transparent 90px 180px);will-change:transform}
+.road{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+.road path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.road .r0{stroke:rgba(0,0,0,.35);stroke-width:46;transform:translateY(6px)}
+.road .r1{stroke:#1a2b5e;stroke-width:40}
+.road .r2{stroke:rgba(255,255,255,.14);stroke-width:3;stroke-dasharray:10 14}
+.road .rd{stroke:var(--lime);stroke-width:12;filter:drop-shadow(0 0 8px rgba(201,242,74,.75))}
+.road .rn{transition:stroke-dashoffset 1s cubic-bezier(.5,0,.3,1)}
+#path .node{position:absolute;height:auto;transform:translate(-50%,-50%);display:block;z-index:2}
+#path .node.near{animation:nodeIn .55s cubic-bezier(.2,1.4,.4,1) both;animation-delay:var(--d)}
+@keyframes nodeIn{from{opacity:0;transform:translate(-50%,-30%) scale(.4)}}
+#path .node button{position:relative;transition:transform .15s}
+#path .node button:active,#path .node.tap button{transform:scale(.88)}
+#path .node.done button{background:linear-gradient(180deg,#6e95ff,#2f55d8);box-shadow:inset 0 -6px 0 rgba(0,0,0,.25),0 6px 0 #142a72,0 0 0 4px rgba(201,242,74,.35)}
+#path .node.now button{width:86px;height:86px;font-size:30px;animation:nowBeat 1.6s ease-in-out infinite}
+#path .node.now::before,#path .node.now::after{content:'';position:absolute;left:50%;top:50%;width:86px;height:86px;margin:-43px 0 0 -43px;border-radius:50%;border:3px solid rgba(201,242,74,.6);animation:ring 2s ease-out infinite;pointer-events:none}
+#path .node.now::after{animation-delay:1s}
+@keyframes ring{from{transform:scale(1);opacity:.9}to{transform:scale(1.9);opacity:0}}
+@keyframes nowBeat{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+#path .node.fresh{opacity:0}
+#path .node.fresh.pop{opacity:1;animation:freshPop .7s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes freshPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.2) rotate(-25deg)}100%{opacity:1;transform:translate(-50%,-50%)}}
+#path .node .st{left:50%;bottom:-16px;transform:translateX(-50%);font-size:17px;gap:0}
+#path .node .st i{display:inline-block;animation:stIn .5s cubic-bezier(.2,1.6,.4,1) both;animation-delay:calc(var(--d) + .25s + var(--i) * .08s)}
+#path .node .st i:nth-child(2){transform:translateY(4px)}
+@keyframes stIn{from{transform:scale(0) rotate(-90deg)}}
+#path .node .wx{position:absolute;top:-8px;left:-10px;font-size:18px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.4))}
+#path .node.lock .wx{opacity:.7}
+#path .node .lab{top:50%;transform:translateY(-50%)}
+#path .node .lab.l,#path .node .tagnow.l{left:auto;right:calc(100% + 12px);text-align:right;align-items:flex-end}
+#path .node .lab.r,#path .node .tagnow.r{left:calc(100% + 12px)}
+#path .node .me{top:-46px;left:50%;right:auto;width:46px;height:46px;margin-left:-23px;border-radius:50%;background:#fff;box-shadow:0 6px 16px rgba(0,0,0,.4),0 0 0 3px var(--lime);animation:bob 1.3s ease-in-out infinite;display:grid;place-items:center;z-index:3}
+#path .node .me svg{width:30px;height:30px;color:#2f55d8}
+#path .node .me b{position:absolute;font:italic 900 13px var(--hd);color:#fff;top:15px}
+#path .node .me::after{content:'';position:absolute;bottom:-7px;left:50%;margin-left:-7px;border:7px solid transparent;border-top-color:#fff;border-bottom:0}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+#path .node .tagnow{position:absolute;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;white-space:nowrap;padding:7px 12px;border-radius:12px;background:linear-gradient(180deg,#e2ff7a,var(--lime2));color:#13230a;box-shadow:0 8px 20px rgba(0,0,0,.35);animation:tagIn .6s .3s cubic-bezier(.2,1.4,.4,1) both}
+#path .node .tagnow b{font:italic 900 18px/1 var(--hd);text-transform:uppercase}
+#path .node .tagnow small{font:700 11px Barlow,sans-serif;opacity:.8;margin-top:2px}
+@keyframes tagIn{from{opacity:0;transform:translateY(-50%) scale(.6)}}
+.sband{position:absolute;left:50%;transform:translateX(-50%);z-index:1;width:min(340px,84%);display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:18px;background:linear-gradient(135deg,rgba(255,201,74,.22),rgba(8,18,43,.92) 55%);border:1px solid rgba(255,201,74,.45);box-shadow:0 12px 30px rgba(0,0,0,.4)}
+.sband.next{filter:grayscale(.6) brightness(.75)}
+.sband.cur{border-color:var(--lime);background:linear-gradient(135deg,rgba(201,242,74,.25),rgba(8,18,43,.92) 55%)}
+.sband div{display:flex;flex-direction:column;flex:1;min-width:0}
+.sband small{font:700 12px Barlow,sans-serif;color:var(--mut);text-transform:uppercase;letter-spacing:.08em}
+.sband b{font:italic 900 22px/1.05 var(--hd);text-transform:uppercase;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sband .crest.sbc{width:42px;height:48px;flex:none}
+.sband .sbi{width:42px;height:42px;display:grid;place-items:center;color:var(--gold)}
+.sband .sbi svg{width:34px;height:34px}
+.sbs{font:italic 900 22px var(--hd);color:var(--gold);white-space:nowrap}
+.sbs em{font-style:normal;margin-right:2px}
+.sbs small{font-size:13px;color:var(--mut);text-transform:none;letter-spacing:0}
+#path .node .tagnow,#path .node .lab{overflow:hidden}
+#path .node .tagnow small,#path .node .lab small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#path .node.now .wx{display:none}
+
+/* ---------- Bewegung in der ganzen App ---------- */
+.scr.on{animation:scrIn .42s cubic-bezier(.2,.9,.3,1)}
+@keyframes scrIn{from{opacity:0;transform:translateY(16px) scale(.985)}}
+#play.scr.on{animation:in .3s ease}
+.stg>*{animation:rise .5s cubic-bezier(.2,1.1,.3,1) both}
+.stg>*:nth-child(2){animation-delay:.04s}.stg>*:nth-child(3){animation-delay:.08s}.stg>*:nth-child(4){animation-delay:.12s}.stg>*:nth-child(5){animation-delay:.16s}.stg>*:nth-child(6){animation-delay:.2s}.stg>*:nth-child(7){animation-delay:.24s}.stg>*:nth-child(8){animation-delay:.28s}.stg>*:nth-child(9){animation-delay:.32s}.stg>*:nth-child(10){animation-delay:.36s}.stg>*:nth-child(n+11){animation-delay:.4s}
+@keyframes rise{from{opacity:0;transform:translateY(22px) scale(.96)}}
+.btn,.rb,.it,.play,.bagrow,#nav button,.seg button,.tg{transition:transform .16s cubic-bezier(.3,1.6,.5,1),filter .16s}
+.btn:active,.rb:active,.it:active,.play:active,.bagrow:active,.seg button:active{transform:scale(.93);filter:brightness(1.12)}
+.btn.go,.btn.gold,.play{position:relative;overflow:hidden}
+.btn.go::after,.btn.gold::after,.play::after{content:'';position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);animation:shine 3.4s ease-in-out infinite;pointer-events:none}
+@keyframes shine{0%,60%{left:-60%}85%,100%{left:130%}}
+.play{animation:glowP 2.4s ease-in-out infinite}
+@keyframes glowP{0%,100%{box-shadow:inset 0 -7px 0 rgba(0,0,0,.2),0 12px 30px rgba(201,242,74,.25)}50%{box-shadow:inset 0 -7px 0 rgba(0,0,0,.2),0 12px 48px rgba(201,242,74,.6)}}
+#nav button.on:not(.mid) svg{animation:navPop .45s cubic-bezier(.2,1.8,.4,1)}
+#nav button:not(.mid)::after{content:'';position:absolute;bottom:-5px;left:50%;width:22px;height:4px;margin-left:-11px;border-radius:2px;background:var(--lime);box-shadow:0 0 10px var(--lime);transform:scaleX(0);transition:transform .3s cubic-bezier(.2,1.6,.4,1)}
+#nav button.on:not(.mid)::after{transform:scaleX(1)}
+#nav button.mid svg{transition:transform .3s cubic-bezier(.2,1.6,.4,1)}
+#nav button.mid.on svg{transform:rotate(360deg)}
+@keyframes navPop{0%{transform:scale(1)}40%{transform:scale(1.3) translateY(-4px)}100%{transform:scale(1)}}
+.pill.bump{animation:bump .5s cubic-bezier(.2,1.8,.4,1)}
+@keyframes bump{40%{transform:scale(1.14)}}
+.brand h1{animation:flood 1.6s ease-out both}
+.brand h1 span{animation:flick 2.2s .2s steps(1) both}
+@keyframes flood{from{opacity:0;transform:scale(1.08);filter:blur(6px)}to{opacity:1;filter:none}}
+@keyframes flick{0%{opacity:.15}10%{opacity:1}14%{opacity:.3}20%{opacity:1}26%{opacity:.5}32%,100%{opacity:1}}
+.modal.on .box{animation:boxIn .5s cubic-bezier(.2,1.4,.4,1)}
+@keyframes boxIn{from{opacity:0;transform:translateY(40px) scale(.85)}}
+#res.on .rlist>p{animation:rise .45s cubic-bezier(.2,1.2,.3,1) both}
+#res.on .rlist>p:nth-child(1){animation-delay:.55s}#res.on .rlist>p:nth-child(2){animation-delay:.63s}#res.on .rlist>p:nth-child(3){animation-delay:.71s}#res.on .rlist>p:nth-child(4){animation-delay:.79s}#res.on .rlist>p:nth-child(5){animation-delay:.87s}#res.on .rlist>p:nth-child(n+6){animation-delay:.95s}
+#res.on .box h2{animation:titleIn .6s cubic-bezier(.2,1.6,.4,1) both;background:linear-gradient(90deg,#fff,var(--lime),#fff);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:titleIn .6s cubic-bezier(.2,1.6,.4,1) both,sweep 2.4s .6s linear infinite}
+@keyframes titleIn{from{opacity:0;transform:scale(.4) rotate(-6deg)}}
+@keyframes sweep{to{background-position:-200% 0}}
+.toast{animation:toast 3.8s cubic-bezier(.2,1.3,.4,1) forwards}
+#banner.goal.on{animation:ban 1.7s cubic-bezier(.2,.9,.3,1.2) forwards,goalGlow .5s ease-in-out 3 alternate}
+@keyframes goalGlow{to{text-shadow:0 6px 0 rgba(0,0,0,.3),0 0 40px rgba(201,242,74,.9)}}
+/* Level-Intro */
+#intro{position:absolute;left:0;right:0;top:30%;display:flex;justify-content:center;pointer-events:none;opacity:0}
+#intro.on{animation:introW 2.6s ease forwards}
+#intro .ib{display:flex;flex-direction:column;align-items:center;padding:14px 34px 16px;background:linear-gradient(90deg,transparent,rgba(8,18,43,.88) 18%,rgba(8,18,43,.88) 82%,transparent);transform:skewX(-8deg)}
+#intro small{font:italic 800 15px var(--hd);letter-spacing:.2em;text-transform:uppercase;color:var(--lime)}
+#intro b{font:italic 900 clamp(48px,15vw,78px)/.95 var(--hd);text-transform:uppercase;color:#fff;text-shadow:0 0 30px rgba(47,107,255,.7)}
+#intro span{font:italic 700 16px var(--hd);letter-spacing:.08em;text-transform:uppercase;color:#cfd9f5}
+#intro.on .ib>*{animation:introT 2.6s cubic-bezier(.2,1,.3,1) both}
+#intro.on .ib>*:nth-child(2){animation-delay:.06s}#intro.on .ib>*:nth-child(3){animation-delay:.12s}
+@keyframes introW{0%{opacity:0}8%,80%{opacity:1}100%{opacity:0}}
+@keyframes introT{0%{opacity:0;transform:translateX(-80px)}18%{opacity:1;transform:translateX(0)}78%{opacity:1;transform:translateX(8px)}100%{opacity:0;transform:translateX(90px)}}
+/* weniger Bewegung, wenn das Gerät es wünscht */
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}}
+/* Glas-Unschärfe über dem laufenden 3D-Bild kostet auf Handys viel Leistung */
+.pill,.rb{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(6,14,36,.86)}
+
+/* ---------- Karriere-Weg als Spielfeld ---------- */
+#map{background:#0d3a1a}
+.mapin{background:radial-gradient(70% 40% at 50% 30%,rgba(255,255,255,.08),transparent 70%),repeating-linear-gradient(180deg,#2c7f3a 0 64px,#277335 64px 128px)}
+.mapbg{background:radial-gradient(55% 14% at 18% 10%,rgba(255,255,240,.12),transparent 70%),radial-gradient(55% 14% at 85% 45%,rgba(255,255,240,.1),transparent 70%),radial-gradient(55% 14% at 20% 80%,rgba(255,255,240,.1),transparent 70%);mix-blend-mode:screen}
+.mapin::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(0,0,0,.35),transparent 18%,transparent 82%,rgba(0,0,0,.35))}
+.road .chalk *{fill:none;stroke:rgba(255,255,255,.42);stroke-width:2.5}
+.road .chalk .f{fill:rgba(255,255,255,.55);stroke:none}
+.road .chalk .goal{stroke:rgba(255,255,255,.6);fill:rgba(255,255,255,.08);stroke-dasharray:3 3}
+.road .r0,.road .r2{display:none}
+.road .r1{stroke:rgba(255,255,255,.75);stroke-width:5;stroke-dasharray:0 15;transform:none}
+.road .rd{stroke:#fff;stroke-width:6;stroke-dasharray:14 10;filter:drop-shadow(0 0 6px rgba(201,242,74,.9))}
+.road .rd.rn{stroke-dasharray:none}
+.sgap{position:absolute;left:0;right:0;z-index:0;background:radial-gradient(circle,rgba(255,255,255,.16) 1.4px,transparent 1.8px) 0 0/9px 9px,linear-gradient(180deg,#141a2c,#0b1022 50%,#141a2c);box-shadow:inset 0 10px 18px rgba(0,0,0,.5),inset 0 -10px 18px rgba(0,0,0,.5)}
+.sband{z-index:1;background:linear-gradient(180deg,#0b1430,#050a1c);border:2px solid #2a3a6a;box-shadow:0 10px 30px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.05)}
+.sband b{font-family:var(--hd);letter-spacing:.02em}
+.sband.cur{border-color:var(--lime);background:linear-gradient(180deg,#0b1430,#050a1c)}
+.sband .sbs{color:#ffc43a;text-shadow:0 0 10px rgba(255,180,40,.5)}
+.rollball{position:absolute;left:0;top:0;z-index:5;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#e9edf3 55%,#aab4c4);box-shadow:0 3px 6px rgba(0,0,0,.45);pointer-events:none}
+.rollball::after{content:'';position:absolute;inset:6px;background:#1b1d26;clip-path:polygon(50% 0,100% 38%,82% 100%,18% 100%,0 38%)}
+/* Knöpfe als Taktik-Magnete */
+#path .node.done:not(.match):not(.t-finale) button{background:radial-gradient(circle at 35% 28%,#ffffff,#e6ebf3 55%,#b8c2d4);color:#0f1a3a;border:5px solid var(--tc);box-shadow:0 6px 0 rgba(0,0,0,.35),0 0 0 3px rgba(255,255,255,.5)}
+#path .node.lock:not(.match):not(.t-finale) button{background:rgba(8,28,14,.55);border:3px dashed rgba(255,255,255,.45);color:rgba(255,255,255,.6);box-shadow:none}
+#path .node .lab{background:rgba(5,25,10,.75);border:1px solid rgba(255,255,255,.18)}
+.road{z-index:1}.sband{z-index:2}#path .node{z-index:3}

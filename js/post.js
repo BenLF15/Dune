@@ -27,11 +27,13 @@ export function createPost(renderer) {
         #include <colorspace_fragment>
       }` });
   const pass = (m, target) => { quad.material = m; renderer.setRenderTarget(target); renderer.render(qs, oc); };
-  const P = { on: true, strength: 0.55,
+  const P = { on: true, bloom: true, strength: 0.55,
+    setSamples(n) { if (scene.samples !== n) { scene.samples = n; scene.dispose(); } },
     setSize(w, h) { scene.setSize(w, h); A.forEach((r) => r.setSize(Math.max(1, w >> 2), Math.max(1, h >> 2))); B.forEach((r) => r.setSize(Math.max(1, w >> 3), Math.max(1, h >> 3))); },
     render(sc, cam) {
       if (!P.on) { renderer.setRenderTarget(null); renderer.render(sc, cam); return; }
       renderer.setRenderTarget(scene); renderer.render(sc, cam);
+      if (!P.bloom) { comp.uniforms.str.value = 0; pass(comp, null); return; }
       bright.uniforms.t.value = scene.texture; pass(bright, A[0]);
       for (const [R, s] of [[A, 4], [B, 8]]) {
         if (R === B) { blur.uniforms.t.value = A[0].texture; blur.uniforms.d.value.set(0, 0); pass(blur, B[0]); }
