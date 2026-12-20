@@ -443,7 +443,7 @@ export function createGame(canvas, trail, hooks) {
   const myBall = () => ball.owner && ball.owner.team === 0 && !ball.owner.gk;
   const canAim = () => st.mode === 'play' && st.phase === 'play' && ((myBall() && !st.pend) || (st.head && !st.head.aim));
   // Ziehen im Bereich um den Ballführer = Pass/Schuss; überall sonst = Umschauen (Kamera drehen)
-  let downT = 0, moved = false;
+  let downT = 0, moved = false, rearm = false, holdT = 0, holdX = 0, holdY = 0; // Halten ohne Bewegung: nach 3 s löst sich die Linie auf
   const endLook = () => { if (st.look) { st.look = null; H('onLook', false); } };
   function inZone(x, y) {
     const o = ball.owner; if (!o) return false;
@@ -455,18 +455,19 @@ export function createGame(canvas, trail, hooks) {
   canvas.addEventListener('pointerdown', (e) => {
     if (st.mode === 'play' && st.phase === 'end' && st.endKind === 'goal' && !st.replayFin) { if (st.replay) finishReplay(); else if (st.endT > 0.8) startReplay(); return; }
     if (st.mode !== 'play' || st.phase !== 'play') return;
-    canvas.setPointerCapture(e.pointerId); H('onTouch'); downT = e.timeStamp; moved = false;
+    canvas.setPointerCapture(e.pointerId); H('onTouch'); downT = e.timeStamp; moved = false; rearm = false; holdT = performance.now(); holdX = e.clientX; holdY = e.clientY;
     const header = st.head && !st.head.aim, mine = myBall() && !st.pend && inZone(e.clientX, e.clientY);
     if (header || mine) { path = [{ x: e.clientX, y: e.clientY, t: performance.now() }]; return; }
     path = null; st.look = { x: e.clientX, y: e.clientY, yaw: st.yaw, up: st.camUp }; H('onLook', true);
   });
   canvas.addEventListener('pointermove', (e) => {
     if (st.look) { const L = st.look, inv = prefs.invCam ? -1 : 1; st.yaw = L.yaw - (e.clientX - L.x) / innerWidth * 4.2 * inv; st.camUp = clamp(L.up - (e.clientY - L.y) / innerHeight * 7 * inv, -2.4, 7); return; }
-    if (!path) return;
+    if (!path) { if (!rearm || !canAim()) return; rearm = false; moved = false; path = [{ x: e.clientX, y: e.clientY, t: performance.now() }]; holdT = performance.now(); holdX = e.clientX; holdY = e.clientY; return; } // nach dem Verwerfen direkt neu ziehen
     if (!moved && Math.hypot(e.clientX - path[0].x, e.clientY - path[0].y) > 12) moved = true;
+    if (Math.hypot(e.clientX - holdX, e.clientY - holdY) > 7) { holdT = performance.now(); holdX = e.clientX; holdY = e.clientY; trail.style.opacity = 1; }
     const l = path[path.length - 1]; if (Math.hypot(e.clientX - l.x, e.clientY - l.y) > 4) path.push({ x: e.clientX, y: e.clientY, t: performance.now() }); drawTrail(); });
   let lastTap = 0;
-  canvas.addEventListener('pointerup', () => { if (st.look) return endLook(); if (!path) return; const p = path; path = null; trailA = 1; aimRing.visible = false; if (p.length >= 3 && canAim()) release(p); });
+  canvas.addEventListener('pointerup', () => { rearm = false; if (st.look) return endLook(); if (!path) return; const p = path; path = null; trailA = 1; aimRing.visible = false; if (p.length >= 3 && canAim()) release(p); });
   canvas.addEventListener('pointercancel', () => { endLook(); path = null; trailA = 1; aimRing.visible = false; });
   function drawTrail() {
     ctx.clearRect(0, 0, trail.width, trail.height); trail.style.opacity = 1; if (!path || path.length < 2) return; const k = trail.width / innerWidth;
@@ -989,6 +990,9 @@ export function createGame(canvas, trail, hooks) {
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now; st.t += dt; cu.uTime.value = st.t; cu.uCheer.value *= Math.pow(0.6, dt);
     ads.forEach((t) => (t.offset.x = (t.offset.x + dt * 0.03) % 1));
+    if (path && st.mode === 'play') { const h = (performance.now() - holdT) / 1000; // gezogene Linie verblasst beim Festhalten und gilt nach 3 s nicht mehr
+      if (h > 1) trail.style.opacity = Math.max(0, 1 - (h - 1) / 2);
+      if (h >= 3) { path = null; aimRing.visible = false; trailA = 0; ctx.clearRect(0, 0, trail.width, trail.height); trail.style.opacity = 1; rearm = true; vib(25); sfx.click(); } }
     if (trailA > 0) { trailA -= dt * 4; trail.style.opacity = Math.max(0, trailA); if (trailA <= 0) { ctx.clearRect(0, 0, trail.width, trail.height); trail.style.opacity = 1; } }
     if (st.mode === 'locker') { H('locker', dt); return; }
     if (st.mode === 'play') {
