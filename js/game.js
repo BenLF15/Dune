@@ -457,20 +457,20 @@ export function createGame(canvas, trail, hooks) {
     if (st.mode !== 'play' || st.phase !== 'play') return;
     canvas.setPointerCapture(e.pointerId); H('onTouch'); downT = e.timeStamp; moved = false; rearm = false; holdT = performance.now(); holdX = e.clientX; holdY = e.clientY;
     const header = st.head && !st.head.aim, mine = myBall() && !st.pend && inZone(e.clientX, e.clientY);
-    if (header || mine) { path = [{ x: e.clientX, y: e.clientY, t: performance.now() }]; return; }
+    if (header || mine) { trailA = 0; trail.style.opacity = 1; path = [{ x: e.clientX, y: e.clientY, t: performance.now() }]; return; }
     path = null; st.look = { x: e.clientX, y: e.clientY, yaw: st.yaw, up: st.camUp }; H('onLook', true);
   });
   canvas.addEventListener('pointermove', (e) => {
     if (st.look) { const L = st.look, inv = prefs.invCam ? -1 : 1; st.yaw = L.yaw - (e.clientX - L.x) / innerWidth * 4.2 * inv; st.camUp = clamp(L.up - (e.clientY - L.y) / innerHeight * 7 * inv, -2.4, 7); return; }
-    if (!path) { if (!rearm || !canAim()) return; rearm = false; moved = false; path = [{ x: e.clientX, y: e.clientY, t: performance.now() }]; holdT = performance.now(); holdX = e.clientX; holdY = e.clientY; return; } // nach dem Verwerfen direkt neu ziehen
+    if (!path) { if (!rearm || !canAim() || Math.hypot(e.clientX - holdX, e.clientY - holdY) < 12) return; rearm = false; moved = false; trail.style.opacity = 1; path = [{ x: e.clientX, y: e.clientY, t: performance.now() }]; holdT = performance.now(); holdX = e.clientX; holdY = e.clientY; return; } // nach dem Verwerfen direkt neu ziehen
     if (!moved && Math.hypot(e.clientX - path[0].x, e.clientY - path[0].y) > 12) moved = true;
-    if (Math.hypot(e.clientX - holdX, e.clientY - holdY) > 7) { holdT = performance.now(); holdX = e.clientX; holdY = e.clientY; trail.style.opacity = 1; }
+    if (Math.hypot(e.clientX - holdX, e.clientY - holdY) > 12) { holdT = performance.now(); holdX = e.clientX; holdY = e.clientY; trail.style.opacity = 1; }
     const l = path[path.length - 1]; if (Math.hypot(e.clientX - l.x, e.clientY - l.y) > 4) path.push({ x: e.clientX, y: e.clientY, t: performance.now() }); drawTrail(); });
   let lastTap = 0;
   canvas.addEventListener('pointerup', () => { rearm = false; if (st.look) return endLook(); if (!path) return; const p = path; path = null; trailA = 1; aimRing.visible = false; if (p.length >= 3 && canAim()) release(p); });
   canvas.addEventListener('pointercancel', () => { endLook(); path = null; trailA = 1; aimRing.visible = false; });
   function drawTrail() {
-    ctx.clearRect(0, 0, trail.width, trail.height); trail.style.opacity = 1; if (!path || path.length < 2) return; const k = trail.width / innerWidth;
+    ctx.clearRect(0, 0, trail.width, trail.height); if (!path || path.length < 2) return; const k = trail.width / innerWidth;
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     for (let p = 0; p < 2; p++) { ctx.beginPath(); path.forEach((q, i) => (i ? ctx.lineTo(q.x * k, q.y * k) : ctx.moveTo(q.x * k, q.y * k))); ctx.strokeStyle = p ? 'rgba(255,255,255,.95)' : 'rgba(201,242,74,.45)'; ctx.lineWidth = (p ? 5 : 16) * k * prefs.lineW; ctx.stroke(); }
     const l = path[path.length - 1], g = st.head ? null : onGround(l.x, l.y); aimRing.visible = !!g; if (g) aimRing.position.set(clamp(g.x, -33.5, 33.5), 0.03, clamp(g.z, 0.4, FL - 0.4));
@@ -992,7 +992,7 @@ export function createGame(canvas, trail, hooks) {
     ads.forEach((t) => (t.offset.x = (t.offset.x + dt * 0.03) % 1));
     if (path && st.mode === 'play') { const h = (performance.now() - holdT) / 1000; // gezogene Linie verblasst beim Festhalten und gilt nach 3 s nicht mehr
       if (h > 1) trail.style.opacity = Math.max(0, 1 - (h - 1) / 2);
-      if (h >= 3) { path = null; aimRing.visible = false; trailA = 0; ctx.clearRect(0, 0, trail.width, trail.height); trail.style.opacity = 1; rearm = true; vib(25); sfx.click(); } }
+      if (h >= 3) { path = null; aimRing.visible = false; trailA = 0; ctx.clearRect(0, 0, trail.width, trail.height); trail.style.opacity = 1; rearm = true; vib(25); sfx.click(); H('onBanner', 'Linie verworfen'); } }
     if (trailA > 0) { trailA -= dt * 4; trail.style.opacity = Math.max(0, trailA); if (trailA <= 0) { ctx.clearRect(0, 0, trail.width, trail.height); trail.style.opacity = 1; } }
     if (st.mode === 'locker') { H('locker', dt); return; }
     if (st.mode === 'play') {
@@ -1109,6 +1109,6 @@ export function createGame(canvas, trail, hooks) {
       const own = ball.owner, m = mates().filter((x) => x !== own).sort((a, b) => a.pos.z - b.pos.z)[0];
       return { ball: screenOf(ball.pos), mate: m ? screenOf(m.pos.clone().setY(0.9)) : null, goal: screenOf(V(ball.pos.x > 0 ? -2.3 : 2.3, 1.5, 0)), head: !!st.head, mine: myBall(), mateIsMe: m && m.me };
     },
-    debug: { trick, pass: (i) => pass(ball.owner, mates().filter((m) => m !== ball.owner)[i || 0]), shoot: (x, y, c = 0, p = 1.5) => shoot(ball.owner, V(x, y, 0), c, p), aim: (x, y) => st.head && (st.head.aim = V(x, y, 0)), dribble: (x, z) => dribble(ball.owner, V(x, 0, z)), cross: (i, x, z) => pass(ball.owner, mates().filter((m) => m !== ball.owner)[i || 0], { at: V(x, 0, z) }), stadium: buildStadium, env: setEnv, runs: () => st.ents.filter((e) => e.run).length },
+    debug: { trick, pass: (i) => pass(ball.owner, mates().filter((m) => m !== ball.owner)[i || 0]), shoot: (x, y, c = 0, p = 1.5) => shoot(ball.owner, V(x, y, 0), c, p), aim: (x, y) => st.head && (st.head.aim = V(x, y, 0)), dribble: (x, z) => dribble(ball.owner, V(x, 0, z)), cross: (i, x, z) => pass(ball.owner, mates().filter((m) => m !== ball.owner)[i || 0], { at: V(x, 0, z) }), stadium: buildStadium, drag: () => ({ path: path ? path.length : null, hold: Math.round(performance.now() - holdT), rearm, op: trail.style.opacity }), env: setEnv, runs: () => st.ents.filter((e) => e.run).length },
   };
 }
