@@ -346,3 +346,30 @@ body.ready #boot{opacity:0;pointer-events:none}
 .hrow .aw{font-style:normal;font-size:20px;width:24px;text-align:center;color:var(--gold,#ffd23f)}
 .scorers p{display:flex;align-items:center;gap:10px;margin:0;padding:6px 8px;border-radius:10px}.scorers p.me{background:rgba(201,242,74,.12);color:var(--lime)}
 .scorers p em{font-style:normal;width:22px;color:var(--mut);font-weight:800}.scorers p span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.scorers p small{color:var(--mut);font-size:12px}.scorers p b{width:28px;text-align:right}
+
+/* Stadionsprecher */
+#announce{position:absolute;left:50%;bottom:calc(92px + var(--sb,0px));transform:translate(-50%,30px);width:min(440px,92vw);padding:12px 18px 14px;border-radius:14px;background:linear-gradient(180deg,rgba(10,12,20,.92),rgba(18,22,34,.92));border:1px solid rgba(255,196,58,.45);box-shadow:0 14px 40px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.04);color:#ffc43a;text-align:center;opacity:0;pointer-events:none;transition:opacity .35s,transform .45s cubic-bezier(.2,.9,.3,1.2);background-image:radial-gradient(rgba(255,196,58,.08) 1px,transparent 1.2px);background-size:4px 4px}
+#announce.on{opacity:1;transform:translate(-50%,0)}
+#announce p{margin:0;font:italic 800 15px/1.25 var(--hd);text-transform:uppercase;letter-spacing:.06em;text-shadow:0 0 10px rgba(255,180,40,.45)}
+#announce .l1 b{color:#fff}
+#announce .l2{margin-top:4px;color:#ffdf8a}
+#announce .nr{display:inline-block;min-width:1.6em;padding:0 .25em;border-radius:6px;background:#ffc43a;color:#1a1200;text-shadow:none}
+#announce .l3{margin-top:6px;opacity:0;transform:scale(.8);transition:opacity .3s,transform .5s cubic-bezier(.2,.9,.3,1.4)}
+#announce.two .l3{opacity:1;transform:none}
+#announce .l3 span{font-size:15px;color:#ffdf8a;margin-right:.35em}
+#announce .l3 b{font:italic 900 34px/1 var(--hd);color:#fff;text-shadow:0 0 16px rgba(255,196,58,.8)}
+/* Trikot-Swatch und Erfolge */
+.ksw{display:block;width:44px;height:50px;margin:0 auto;background:linear-gradient(180deg,var(--a) 0 62%,var(--c) 62% 66%,var(--b) 66%);clip-path:polygon(28% 0,72% 0,100% 16%,90% 34%,80% 30%,80% 62%,86% 100%,14% 100%,20% 62%,20% 30%,10% 34%,0 16%);filter:drop-shadow(0 2px 2px rgba(0,0,0,.4))}
+.toast .bdg{font-size:30px;line-height:1;flex:none}
+.toast small{color:#cfd6e6}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.bd{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px 8px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);text-align:center}
+.bd span{font-size:28px;filter:grayscale(1) brightness(.6);opacity:.55}
+.bd b{font-size:12px;line-height:1.15;color:#9aa3b8}
+.bd small{font-size:10px;line-height:1.2;color:#6f7890}
+.bd em{display:flex;align-items:center;gap:2px;margin-top:3px;font:normal 700 10px var(--hd);color:#ffd23f}
+.bd em svg{width:11px;height:11px}
+.bd.on{background:linear-gradient(160deg,rgba(201,242,74,.16),rgba(201,242,74,.03));border-color:rgba(201,242,74,.45)}
+.bd.on span{filter:none;opacity:1}
+.bd.on b{color:#fff}
+.bd.on small{color:#b9c2d6}

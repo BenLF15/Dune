@@ -7,6 +7,16 @@ const cg = (r, l) => (geo[r + ':' + l] ||= new THREE.CapsuleGeometry(r, l, 6, 14
 const HEAD = new THREE.SphereGeometry(0.118, 28, 20), HAND = new THREE.SphereGeometry(0.045, 12, 10), NECK = new THREE.CylinderGeometry(0.05, 0.056, 0.1, 12);
 const BOOT = (() => { const g = new THREE.BoxGeometry(0.1, 0.07, 0.27, 1, 1, 2); g.translate(0, -0.005, 0.045); return g; })();
 const mat = (c, rough = 0.72) => new THREE.MeshStandardMaterial({ color: c, roughness: rough });
+// Trikotstoff: feines Strickmuster und weiche Falten als Relief, leichter Glanz
+const FABRIC = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#808080'; g.fillRect(0, 0, 128, 128);
+  for (let y = 0; y < 128; y += 2) for (let x = 0; x < 128; x += 2) { const v = 118 + ((x + y) % 4 ? 18 : -10) + Math.random() * 10; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(x, y, 2, 2); }
+  for (let i = 0; i < 9; i++) { const x = Math.random() * 128, gr = g.createLinearGradient(x - 9, 0, x + 9, 0); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(0.5, `rgba(${Math.random() < 0.5 ? '255,255,255' : '0,0,0'},.22)`); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.save(); g.translate(x, 64); g.rotate((Math.random() - 0.5) * 0.5); g.translate(-x, -64); g.fillRect(x - 9, -20, 18, 168); g.restore(); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 2); return t;
+})();
+const cloth = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.58, bumpMap: FABRIC, bumpScale: 1.4 });
+const SOLE = new THREE.BoxGeometry(0.104, 0.022, 0.285), BROW = new THREE.BoxGeometry(0.034, 0.008, 0.01), MOUTH = new THREE.BoxGeometry(0.036, 0.007, 0.01), EAR = new THREE.SphereGeometry(0.026, 10, 8);
+const soleMat = mat('#eceef2', 0.5), lipMat = new THREE.MeshBasicMaterial({ color: '#7a3b33' }), cuffMat = mat('#151515', 0.5), palmMat = mat('#d9dde3', 0.8);
 const sm = (x) => x * x * (3 - 2 * x), seg = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)));
 const L = (a, b, t) => a + (b - a) * t;
 
@@ -40,7 +50,7 @@ const zero = () => Object.fromEntries(KEYS.map((k) => [k, 0]));
 
 export function makePlayer(o = {}) {
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
-  const M = { shirt: mat('#fff'), shorts: mat('#fff'), socks: mat('#fff'), trim: mat('#fff'), skin: mat('#e0ac80', 0.6), boots: mat('#d6233a', 0.4), hair: mat('#222', 0.9), glove: mat('#f4f4f4', 0.6) };
+  const M = { shirt: cloth('#fff'), shorts: mat('#fff', 0.62), socks: mat('#fff'), trim: mat('#fff'), skin: mat('#e0ac80', 0.6), boots: mat('#d6233a', 0.4), hair: mat('#222', 0.9), glove: mat('#f4f4f4', 0.6) };
   const add = (p, g, m, x, y, z, sx = 1, sy = 1, sz = 1) => { const me = new THREE.Mesh(g, m); me.position.set(x, y, z); me.scale.set(sx, sy, sz); me.castShadow = true; p.add(me); return me; };
   const hips = new THREE.Group(); hips.position.y = 0.95; body.add(hips);
   add(hips, cg(0.17, 0.08), M.shorts, 0, 0, 0, 1.25, 1, 0.8);
@@ -55,6 +65,9 @@ export function makePlayer(o = {}) {
   const eye = new THREE.MeshBasicMaterial({ color: '#1b1410' });
   add(head, new THREE.SphereGeometry(0.012, 8, 6), eye, 0.04, 0.015, 0.103); add(head, new THREE.SphereGeometry(0.012, 8, 6), eye, -0.04, 0.015, 0.103);
   add(head, new THREE.SphereGeometry(0.018, 8, 6), M.skin, 0, -0.012, 0.112, 0.8, 1, 1);
+  // Gesicht: Augenbrauen in Haarfarbe, Mund, Ohren
+  [add(head, BROW, M.hair, 0.041, 0.042, 0.104), add(head, BROW, M.hair, -0.041, 0.042, 0.104), add(head, MOUTH, lipMat, 0, -0.05, 0.107), add(head, EAR, M.skin, 0.106, 0.002, -0.005, 0.45, 1, 0.8), add(head, EAR, M.skin, -0.106, 0.002, -0.005, 0.45, 1, 0.8)]
+    .forEach((m, i) => { m.castShadow = false; m.userData.ns = 1; if (i < 2) m.rotation.z = i ? 0.12 : -0.12; if (i === 2) m.rotation.x = -0.25; });
   let hairG = new THREE.Group(); head.add(hairG);
   const arm = (s) => {
     const sh = new THREE.Group(); sh.position.set(0.255 * s, 0.5, 0); torso.add(sh);
@@ -69,7 +82,7 @@ export function makePlayer(o = {}) {
     add(hp, cg(0.085, 0.14), M.shorts, 0, -0.1, 0); add(hp, cg(0.072, 0.2), M.skin, 0, -0.24, 0);
     const kn = new THREE.Group(); kn.position.y = -0.44; hp.add(kn);
     add(kn, cg(0.062, 0.26), M.socks, 0, -0.2, 0); add(kn, new THREE.CylinderGeometry(0.066, 0.066, 0.035, 12), M.trim, 0, -0.06, 0);
-    const ft = new THREE.Group(); ft.position.y = -0.42; kn.add(ft); add(ft, BOOT, M.boots, 0, 0, 0);
+    const ft = new THREE.Group(); ft.position.y = -0.42; kn.add(ft); add(ft, BOOT, M.boots, 0, 0, 0); { const so = add(ft, SOLE, soleMat, 0, -0.045, 0.045); so.castShadow = false; so.userData.ns = 1; }
     return { hp, kn, ft };
   };
   const AL = arm(1), AR = arm(-1), LL = leg(1), LR = leg(-1);
@@ -88,12 +101,12 @@ export function makePlayer(o = {}) {
       head.remove(hairG); hairG = hairMesh(look.hair, M.hair); hairG.position.y = 0.005; hairG.traverse((m) => (m.castShadow = true)); head.add(hairG);
     },
     setKit(c) { M.shirt.color.set(c[0]); M.shorts.color.set(c[1]); M.socks.color.set(c[2]); M.trim.color.set(c[3]); this.kit = c; },
-    setNumber(n, name) { if (back.material.map) back.material.map.dispose(); back.material.map = numberTex(n, name, (this.kit && this.kit[3]) || '#fff'); back.material.needsUpdate = true; back.visible = true; },
+    setNumber(n, name) { this.num = n; this.nm = name; if (back.material.map) back.material.map.dispose(); back.material.map = numberTex(n, name, (this.kit && this.kit[3]) || '#fff'); back.material.needsUpdate = true; back.visible = true; },
     setCaptain(on) { band.visible = !!on; },
     // Einmalige Aktionen
     act(state, opt = {}) {
-      this.state = state; this.st = 0; this.flipped = false; Object.assign(this, opt);
-      this.dur = { kick: 0.62, pass: 0.5, header: 0.95, tackle: 0.75, dive: 1.1, catch: 0.6, jump: 0.7, cheer: 99, hug: 99, sad: 99, slide: 1.2, stumble: 0.95, stepover: 0.5, dragback: 0.55, block: 0.45 }[state] || 1;
+      this.state = state; this.st = 0; this.flipped = false; this.fin = false; Object.assign(this, opt);
+      this.dur = { kick: 0.62, pass: 0.5, header: 0.95, tackle: 0.75, dive: 1.1, catch: 0.6, jump: 0.7, cheer: 99, hug: 99, sad: 99, slide: 1.2, stumble: 0.95, stepover: 0.5, dragback: 0.55, block: 0.45, volley: 0.9 }[state] || 1;
     },
     busy() { return this.state !== 'loco' && this.st < this.dur; },
     update(dt, speed = 0) {
@@ -155,6 +168,14 @@ export function makePlayer(o = {}) {
       this._legs(k, hip, knee, L(-0.5, 0.35, b), 0); this._plant(0.35);
       T.tx = L(0.12, -0.12, sm(b)) + 0.1 * c; T.tw = -0.35 * k * (sm(a) - sm(b)) + 0.25 * k * sm(c); T.ty = -T.tw * 0.5;
       T.sLx = -0.5; T.sRx = 0.3; T.sLz = 0.9 + 0.3 * b; T.sRz = 0.7; T.eL = 0.5; T.eR = 0.5; T.br = 0.08 * k * a; T.by = -0.05 * a - 0.04 * c;
+      if (this.fin) { const f = sm(c) * (1 - seg(t, 0.52, 0.62)); this._legs(k, hip, knee, L(-0.5, 0.35, b), -0.65 * f); T.tw += 0.4 * k * f; T.br -= 0.12 * k * f; T.sLz += 0.35 * f; T.sRz += 0.55 * f; T.hy = -0.25 * k * f; } // Schlenzer ins Lattenkreuz
+    },
+    volley(t) { // Seitfallzieher: Oberkörper kippt weg, Schussbein schwingt auf Hüfthöhe durch
+      const a = seg(t, 0, 0.3), b = seg(t, 0.3, 0.42), c = seg(t, 0.42, 0.75), k = this.kickFoot, out = sm(a) * (1 - seg(t, 0.62, 0.9));
+      let hip = L(0.1, 0.5, sm(a)); hip = L(hip, 1.6, sm(b)); hip = L(hip, 1.25, sm(c));
+      this._legs(k, hip * out, L(1.3, 0.12, sm(b)) * out + 0.1, 0.3 * out, 1.0 * out); this._plant(0.45 * out);
+      T.br = -k * 0.7 * out; T.bx = k * 0.18 * out; T.by = 0.1 * Math.sin(seg(t, 0.15, 0.6) * Math.PI) - 0.06 * out; T.tz = -k * 0.3 * out; T.tw = k * (-0.45 * sm(a) + 0.9 * sm(b) - 0.3 * c) * out; T.tx = -0.18 * out;
+      T.sLx = -0.5 * out; T.sRx = -0.5 * out; T.sLz = 1.35 * out + 0.1; T.sRz = 1.35 * out + 0.1; T.eL = 0.35; T.eR = 0.35; T.hy = k * 0.35 * out;
     },
     pass(t) { // Innenseite
       const a = seg(t, 0, 0.18), b = seg(t, 0.18, 0.26), c = seg(t, 0.26, 0.5), k = this.kickFoot;
@@ -226,7 +247,12 @@ export function makePlayer(o = {}) {
       T.tx = 0.55 * w; T.hx = 0.35 * w;
       T.sLx = 0.85 * w; T.sLz = 0.3 * w; T.eL = 0.1; T.sRx = -0.5 * w; T.sRz = 0.9 * w; T.eR = 0.5 + 0.3 * w; },
   };
-  if (o.keeper) { AL.hand.material = M.glove; AR.hand.material = M.glove; AL.hand.scale.setScalar(1.6); AR.hand.scale.setScalar(1.6); }
+  if (o.keeper) { // Torwarthandschuhe: große Polster, Handfläche, Klettverschluss am Handgelenk
+    [AL, AR].forEach((A) => { A.hand.material = M.glove; A.hand.scale.set(1.55, 1.75, 1.15);
+      const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.048, 0.05, 12), cuffMat); cuff.position.set(0, -0.215, 0); A.el.add(cuff);
+      const palm = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 8), palmMat); palm.scale.set(1.35, 1.6, 0.5); palm.position.set(0, -0.265, 0.028); A.el.add(palm);
+      for (let i = 0; i < 3; i++) { const f = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.006, 0.012), cuffMat); f.position.set(0, -0.255 - i * 0.022, -0.05); A.el.add(f); } });
+    M.glove.color.set('#f4f4f4'); }
   P.setLook(o.look || { hair: 'kurz', hairCol: '#2a1d14', skin: '#e0ac80', boots: '#141414' }, o.kit || ['#1f4fd8', '#ffffff', '#1f4fd8', '#ffffff']);
   return P;
 }

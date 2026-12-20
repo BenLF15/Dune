@@ -73,12 +73,22 @@ export function weatherOf(n) {
   return r < 0.4 ? 'nacht' : r < 0.62 ? 'tag' : r < 0.8 ? 'abend' : 'regen';
 }
 
+// Stadion pro Level: wechselt zufällig, nie zweimal dasselbe hintereinander; das Pokalfinale steigt in der großen Schüssel
+export const STADIUMS = { arena: 'Flutlicht-Arena', kessel: 'Hexenkessel', tradition: 'Traditionsplatz', sportpark: 'Sportpark', schuessel: 'Schüssel' };
+const SK = Object.keys(STADIUMS);
+export function stadiumOf(n) {
+  if (n <= 1) return 'arena';
+  if (typeOf(n) === 'finale') return 'schuessel';
+  const prev = stadiumOf(n - 1), r = rng(n * 4547 + 17)(), opts = SK.filter((k) => k !== prev);
+  return opts[(r * opts.length) | 0];
+}
+
 // Ein Level: type normal (eine Szene), liga/land/finale (3 Chancen, 2 Tore nötig)
 export function level(n, pro = {}) {
   const r = rng(n * 9301 + 49297), type = typeOf(n), s = seasonOf(n), i = idxOf(n);
   const tier = club(pro.club || 'SC Breisgau').t;
   const d = Math.min(1, (n - 1) / 110 + (tier - 1) * 0.04);
-  const base = { n, type, season: s, idx: i, last: i === SEASON_LEN, weather: weatherOf(n) };
+  const base = { n, type, season: s, idx: i, last: i === SEASON_LEN, weather: weatherOf(n), stadium: stadiumOf(n) };
   if (type === 'normal') {
     let kind = n <= 5 ? TRAIN[n - 1] : TRAIN[Math.floor(r() * TRAIN.length)];
     if (n > 5 && kind === 'konter' && r() < 0.4) kind = 'schuss';
